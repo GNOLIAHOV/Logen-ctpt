@@ -15,16 +15,14 @@ Hệ thống **Logen Development (CTPT)** được cấu hình để vận hành
 ### A. Triển khai 2 Backend lên Render bằng Blueprint (`render.yaml`)
 
 1. Truy cập `https://dashboard.render.com/blueprints` -> **New Blueprint Instance** -> chọn repo GitHub `GNOLIAHOV/drland-ctpt`.
-2. Render tự đọc tệp `render.yaml` ở thư mục gốc và tạo sẵn 2 service `logen-ctpt-api` và `logen-ctpt-ai` tại region Singapore.
-3. Điền các biến bí mật được đánh dấu `sync: false`:
-   - **`logen-ctpt-api`**:
-     - `DATABASE_URL`: Supabase Transaction Pooler URL (cổng `6543`, thêm `?pgbouncer=true` hoặc dùng Session Pooler cổng `5432`).
-     - `DIRECT_URL`: Supabase Session Pooler / Direct URL (cổng `5432`) dùng cho `prisma db push`.
-     - `JWT_SECRET`: Chuỗi ngẫu nhiên tối thiểu 48 ký tự (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`).
-     - `ADMIN_EMAIL` & `ADMIN_PASSWORD`: Tài khoản quản trị viên ban đầu (mật khẩu tối thiểu 8 ký tự).
-     - *(Tùy chọn email)* `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS`, `ADMIN_NOTIFY_EMAIL`.
-   - **`logen-ctpt-ai`**:
+2. Render tự đọc tệp `render.yaml`, tạo sẵn 2 service `logen-ctpt-api` và `logen-ctpt-ai` tại region Singapore, tự sinh `JWT_SECRET` và điền sẵn `ADMIN_EMAIL=admin@logen.vn` cùng `CORS_ORIGINS`.
+3. Bạn chỉ cần điền đúng **3 biến bí mật** được đánh dấu `sync: false`:
+   - Tại **`logen-ctpt-api`**:
+     - `DATABASE_URL`: Supabase **Session Pooler** URI (cổng `5432`, đã thay `[YOUR-PASSWORD]` bằng mật khẩu DB của project `ozvcadaxlkvwxdbbywmg`).
+     - `ADMIN_PASSWORD`: Mật khẩu đăng nhập trang quản trị ban đầu (tối thiểu 8 ký tự).
+   - Tại **`logen-ctpt-ai`**:
      - `GEMINI_API_KEY`: API key Google AI Studio.
+   *(Nếu muốn bật thêm gửi email thông báo khi có lịch hẹn mới, bạn có thể bổ sung sau trong **Environment** của `logen-ctpt-api`: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASS`.)*
 4. Nếu sau này gắn **tên miền riêng** trên Vercel, chỉ cần thêm domain mới vào biến `CORS_ORIGINS` (phân cách bằng dấu phẩy) trên cả `logen-ctpt-api` và `logen-ctpt-ai`.
 
 ### B. Cập nhật 2 Frontend lên Vercel
