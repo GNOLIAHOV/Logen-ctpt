@@ -110,13 +110,27 @@ describe('CreatePropertyDto', () => {
     ).toHaveLength(0);
   });
 
-  it('rejects non-URL images and unknown fields', async () => {
+  it('rejects non-URL or path-traversal images and unknown fields', async () => {
     const props = await errorsFor(CreatePropertyDto, {
       ...valid,
       images: ['not-a-url'],
       hacker: true,
     });
     expect(props).toEqual(expect.arrayContaining(['images', 'hacker']));
+
+    expect(
+      await errorsFor(CreatePropertyDto, {
+        ...valid,
+        images: ['/images/../secret.webp'],
+      }),
+    ).toContain('images');
+
+    expect(
+      await errorsFor(CreatePropertyDto, {
+        ...valid,
+        images: ['/images/real/p101-b9-1.webp', 'https://images.unsplash.com/photo-1.jpg'],
+      }),
+    ).toHaveLength(0);
   });
 });
 

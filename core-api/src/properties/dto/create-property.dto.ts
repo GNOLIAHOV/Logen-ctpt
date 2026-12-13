@@ -8,7 +8,6 @@ import {
   IsNumber,
   IsOptional,
   IsString,
-  IsUrl,
   IsUUID,
   Matches,
   Max,
@@ -133,7 +132,14 @@ export class CreatePropertyDto {
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(20)
-  @IsUrl({ require_protocol: true }, { each: true })
+  @Matches(
+    /^(?:https?:\/\/[^\s"'<>]+|\/(?:images|uploads)\/(?!.*\.\.)[a-zA-Z0-9/_-]+\.(?:webp|jpg|jpeg|png))$/i,
+    {
+      each: true,
+      message:
+        'Mỗi ảnh phải là URL hợp lệ (http/https) hoặc đường dẫn nội bộ /images/ hoặc /uploads/',
+    },
+  )
   images?: string[];
 
   /** Họ tên khách thuê / khách cọc */

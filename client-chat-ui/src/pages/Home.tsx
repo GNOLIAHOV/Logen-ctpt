@@ -248,7 +248,7 @@ export default function Home() {
         {/* Ảnh nền không gian sống thoáng đãng, ngập nắng tự nhiên */}
         <div className="relative min-h-[380px] sm:min-h-[440px] flex items-center bg-stone-900">
           <img
-            src="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1600&q=85"
+            src="/images/real/hero-14b9.webp"
             alt={`Dịch vụ cho thuê phòng trọ và mặt bằng ${settings.brandName}`}
             fetchPriority="high"
             className="absolute inset-0 w-full h-full object-cover"
