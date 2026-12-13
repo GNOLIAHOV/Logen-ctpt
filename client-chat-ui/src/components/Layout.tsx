@@ -8,7 +8,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import FloatingChatWidget from './FloatingChatWidget';
-import { useChatWidget } from '../context/ChatWidgetContext';
+import { useChatWidget } from '../context/chatWidgetStore';
 import { formatTopBarAddresses } from '../api/chatApi';
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -47,7 +47,7 @@ export default function Layout() {
             <a
               href={zaloHref}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-700 active:opacity-75 font-semibold transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5" />
@@ -59,7 +59,7 @@ export default function Layout() {
 
       {/* Header Navigation - Trắng sáng, thanh lịch phong cách M Village / Boutique Living */}
       <header className="sticky top-0 z-30 bg-white border-b border-stone-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-3 sm:gap-4">
           {/* Logo Brand */}
           <Link
             to="/"
@@ -71,14 +71,14 @@ export default function Layout() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 whitespace-nowrap">
-                <span className="font-bold text-lg text-stone-900 tracking-tight">
+                <span className="font-bold text-base sm:text-lg text-stone-900 tracking-tight truncate">
                   {settings.brandName}
                 </span>
                 <span className="hidden sm:inline-flex text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full whitespace-nowrap">
                   Chính chủ 100%
                 </span>
               </div>
-              <p className="text-[11px] text-stone-500 font-medium truncate">
+              <p className="hidden sm:block text-[11px] text-stone-500 font-medium truncate">
                 Hệ thống phòng trọ &amp; mặt bằng tại TP.HCM
               </p>
             </div>
@@ -163,7 +163,7 @@ export default function Layout() {
                 Hotline: {settings.hotline}
               </a>
               <span className="text-stone-300">|</span>
-              <a href={zaloHref} target="_blank" rel="noreferrer" className="text-blue-600 hover:text-blue-700">
+              <a href={zaloHref} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700">
                 Zalo hỗ trợ
               </a>
             </div>

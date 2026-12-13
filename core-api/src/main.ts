@@ -5,7 +5,9 @@ import { configureApp, setupSwagger } from './app.setup.js';
 
 async function bootstrap() {
   const app = configureApp(
-    await NestFactory.create<NestExpressApplication>(AppModule),
+    await NestFactory.create<NestExpressApplication>(AppModule, {
+      bodyParser: false,
+    }),
   );
   setupSwagger(app);
   await app.listen(process.env.PORT ?? 3001);

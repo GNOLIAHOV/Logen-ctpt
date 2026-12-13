@@ -2,9 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Mail, AlertCircle } from 'lucide-react';
 import axios from 'axios';
-import axiosClient, { setAuthSession } from '../api/axiosClient';
-
-const CLIENT_PORTAL_URL = import.meta.env.VITE_CLIENT_URL || 'http://localhost:5174/';
+import axiosClient, { CLIENT_PORTAL_URL, setAuthSession } from '../api/axiosClient';
 
 interface LoginResponse {
   accessToken: string;
@@ -154,7 +152,7 @@ export default function Login() {
           <a
             href={CLIENT_PORTAL_URL}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="text-emerald-700 hover:underline font-medium"
           >
             Xem trang khách thuê

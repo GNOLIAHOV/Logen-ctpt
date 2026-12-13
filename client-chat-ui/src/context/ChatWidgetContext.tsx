@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useState,
   type ReactNode,
@@ -13,21 +11,7 @@ import {
   type HouseItem,
   type PublicSettings,
 } from '../api/chatApi';
-
-interface ChatWidgetContextValue {
-  isOpen: boolean;
-  inputText: string;
-  setInputText: (value: string) => void;
-  openChat: () => void;
-  closeChat: () => void;
-  toggleChat: () => void;
-  askAboutProperty: (propertyName: string, propertyCode?: string, isCommercial?: boolean) => void;
-  houses: HouseItem[];
-  settings: PublicSettings;
-  refreshHouses: () => Promise<void>;
-}
-
-const ChatWidgetContext = createContext<ChatWidgetContextValue | undefined>(undefined);
+import { ChatWidgetContext } from './chatWidgetStore';
 
 export function ChatWidgetProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -49,7 +33,23 @@ export function ChatWidgetProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refreshHouses();
+    let active = true;
+
+    const syncInitial = async () => {
+      const [housesRes, settingsRes] = await Promise.allSettled([
+        fetchHouses(),
+        fetchPublicSettings(),
+      ]);
+      if (!active) return;
+      if (housesRes.status === 'fulfilled') {
+        setHouses(housesRes.value);
+      }
+      if (settingsRes.status === 'fulfilled') {
+        setSettings(settingsRes.value);
+      }
+    };
+
+    void syncInitial();
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
@@ -60,6 +60,7 @@ export function ChatWidgetProvider({ children }: { children: ReactNode }) {
     window.addEventListener('focus', handleVisibilityOrFocus);
     document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     return () => {
+      active = false;
       window.removeEventListener('focus', handleVisibilityOrFocus);
       document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
@@ -105,12 +106,4 @@ export function ChatWidgetProvider({ children }: { children: ReactNode }) {
       {children}
     </ChatWidgetContext.Provider>
   );
-}
-
-export function useChatWidget(): ChatWidgetContextValue {
-  const context = useContext(ChatWidgetContext);
-  if (!context) {
-    throw new Error('useChatWidget must be used within a ChatWidgetProvider');
-  }
-  return context;
 }

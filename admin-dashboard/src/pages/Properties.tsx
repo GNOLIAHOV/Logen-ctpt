@@ -34,6 +34,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import axiosClient from '../api/axiosClient';
+import ModalPortal from '../components/ModalPortal';
 import {
   calculateLeaseMonths,
   downloadRentalContractDoc,
@@ -59,6 +60,11 @@ interface BillingSummaryItem {
 }
 
 const CURRENT_CONTRACT_YEAR = new Date().getFullYear();
+
+function formatCurrentAuditTimestamp(): string {
+  const now = new Date();
+  return `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
 import {
   getExpiringRentedProperties,
   getReadyForHandoverProperties,
@@ -795,13 +801,74 @@ export default function Properties() {
   };
 
   useEffect(() => {
-    void fetchProperties();
+    let active = true;
+
+    const init = async () => {
+      try {
+        const [propRes, houseRes, settingsRes, billingRes] = await Promise.all([
+          axiosClient.get<PaginatedPropertiesResponse>('/properties', {
+            params: { limit: 100 },
+          }),
+          axiosClient.get<HouseItem[]>('/houses'),
+          axiosClient.get<ContractSystemSettings>('/settings').catch(() => null),
+          axiosClient
+            .get<{ data?: BillingSummaryItem[] }>('/billings', {
+              params: { limit: 100 },
+            })
+            .catch(() => null),
+        ]);
+        if (!active) return;
+
+        const list = propRes.data?.data;
+        setProperties(Array.isArray(list) ? list : []);
+        const houseList = houseRes.data;
+        setHouses(Array.isArray(houseList) ? houseList : []);
+        if (settingsRes?.data) {
+          setContractSettings(settingsRes.data);
+        }
+        const billingList = Array.isArray(billingRes?.data?.data) ? billingRes.data.data : [];
+        const sortedBillings = [...billingList].sort(
+          (a, b) =>
+            (Number(b.periodYear ?? 0) * 12 + Number(b.periodMonth ?? 0)) -
+            (Number(a.periodYear ?? 0) * 12 + Number(a.periodMonth ?? 0)),
+        );
+        const meterMap: Record<string, LatestMeterRecord> = {};
+        for (const bill of sortedBillings) {
+          const propId = bill.property?.id;
+          if (!propId || meterMap[propId]) {
+            continue;
+          }
+          const elecIndex = bill.electricity?.newIndex;
+          const waterIndex = bill.water?.newIndex;
+          if (typeof elecIndex === 'number' && typeof waterIndex === 'number') {
+            meterMap[propId] = {
+              electricityIndex: elecIndex,
+              waterIndex: waterIndex,
+            };
+          }
+        }
+        setLatestMetersByPropId(meterMap);
+      } catch (err: unknown) {
+        if (active) {
+          setBannerError(extractErrorMessage(err, 'Không thể tải danh sách nhà và phòng từ máy chủ.'));
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void init();
     const onSettingsUpdated = (e: Event) => {
       const detail = (e as CustomEvent<ContractSystemSettings>).detail;
       if (detail) setContractSettings(detail);
     };
     window.addEventListener('drland:settings-updated', onSettingsUpdated);
-    return () => window.removeEventListener('drland:settings-updated', onSettingsUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('drland:settings-updated', onSettingsUpdated);
+    };
   }, []);
 
   const handleSelectHouseFilter = (houseId: string) => {
@@ -1019,8 +1086,7 @@ export default function Properties() {
 
     setApprovingId(item.propertyId);
     try {
-      const now = new Date();
-      const timeStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const timeStr = formatCurrentAuditTimestamp();
       const diffText = item.isOverdue
         ? `Đã quá hạn ${Math.abs(item.diffDays)} ngày`
         : `Còn ${item.diffDays} ngày nữa`;
@@ -1124,8 +1190,7 @@ export default function Properties() {
 
     setCompletingHandoverId(item.propertyId);
     try {
-      const now = new Date();
-      const timeStr = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const timeStr = formatCurrentAuditTimestamp();
       const depositStr = item.depositPaid ? formatVND(item.depositPaid) : '0 ₫';
       const tenantInfo = item.tenantName ? `Khách: ${item.tenantName} (${item.tenantPhone || 'N/A'})` : 'Bảo trì/Sửa chữa';
       const auditLog = `[${timeStr}] Nghiệm thu bàn giao phòng hoàn tất & Đối soát hoàn cọc (${tenantInfo} | Cọc: ${depositStr}). Đã chuyển về Đang trống.`;
@@ -2026,8 +2091,9 @@ export default function Properties() {
 
       {/* Modal Thêm / Sửa Phòng */}
       {isModalOpen && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/65 p-4"
           onClick={closeModal}
         >
           <div
@@ -2193,7 +2259,7 @@ export default function Properties() {
                     className="inline-flex items-center gap-1.5 text-xs text-stone-600 hover:text-emerald-700 font-semibold cursor-pointer transition-colors"
                   >
                     <LinkIcon className="w-3.5 h-3.5" />
-                    <span>{showUrlInput ? 'Thu gọn ô dán link ảnh' : '+ Dán đường dẫn ảnh (URL)'}</span>
+                    <span>{showUrlInput ? 'Thu gọn ô dán liên kết ảnh' : '+ Dán đường dẫn ảnh (URL)'}</span>
                   </button>
 
                   {showUrlInput && (
@@ -2205,7 +2271,7 @@ export default function Properties() {
                             type="url"
                             value={form.newImageUrl}
                             onChange={(e) => setForm({ ...form, newImageUrl: e.target.value })}
-                            placeholder="Dán link ảnh (https://...)"
+                            placeholder="Dán liên kết ảnh (https://…)"
                             className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white rounded-xl border border-stone-300 focus:outline-none focus:border-emerald-600 font-medium"
                           />
                         </div>
@@ -2215,7 +2281,7 @@ export default function Properties() {
                           disabled={!form.newImageUrl.trim()}
                           className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 disabled:bg-stone-200 text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer shrink-0"
                         >
-                          Thêm link
+                          Thêm liên kết
                         </button>
                       </div>
 
@@ -2658,8 +2724,8 @@ export default function Properties() {
                           required={transitionReason.toLowerCase().includes('khác')}
                           placeholder={
                             transitionReason.toLowerCase().includes('khác')
-                              ? 'Vui lòng nhập rõ lý do cụ thể...'
-                              : 'VD: Khách trả phòng sớm do chuyển công tác về quê; Đã hoàn trả 50% tiền cọc...'
+                              ? 'Vui lòng nhập rõ lý do cụ thể…'
+                              : 'VD: Khách trả phòng sớm do chuyển công tác về quê; Đã hoàn trả 50% tiền cọc…'
                           }
                           className="w-full px-3.5 py-2 rounded-xl border border-amber-200 bg-white text-xs sm:text-sm focus:outline-none focus:border-amber-600 font-medium"
                         />
@@ -3092,11 +3158,13 @@ export default function Properties() {
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Modal Duyệt Đề Xuất Phòng Sắp Hết Hạn Hợp Đồng */}
       {showExpiringModal && (
-        <div className="fixed inset-0 z-50 bg-stone-900/60 flex items-center justify-center p-3 sm:p-5">
+        <ModalPortal>
+        <div className="fixed inset-0 z-[70] bg-stone-900/60 flex items-center justify-center p-3 sm:p-5">
           <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden border border-stone-200 animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="px-5 py-4 bg-amber-50/70 border-b border-amber-200 flex items-center justify-between gap-3">
@@ -3154,7 +3222,7 @@ export default function Properties() {
                   <p className="text-xs mt-1">Toàn bộ các phòng đang cho thuê đều còn thời hạn trên 30 ngày.</p>
                 </div>
               ) : (
-                <div className="border border-stone-200 rounded-xl overflow-hidden shadow-2xs">
+                <div className="border border-stone-200 rounded-xl overflow-x-auto shadow-2xs">
                   <table className="w-full text-left text-xs sm:text-sm">
                     <thead className="bg-stone-50 border-b border-stone-200 text-stone-700 font-semibold">
                       <tr>
@@ -3270,11 +3338,13 @@ export default function Properties() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Modal đề xuất nghiệm thu bàn giao & đối soát cọc */}
       {showHandoverModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/60">
+        <ModalPortal>
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-stone-950/60">
           <div className="bg-white rounded-xl shadow-lg max-w-4xl w-full overflow-hidden border border-stone-200 animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="px-6 py-4 border-b border-stone-200 bg-stone-50 flex items-center justify-between gap-4">
@@ -3332,7 +3402,7 @@ export default function Properties() {
                   <p className="text-xs mt-1">Các phòng sắp trống hiện tại đều chưa đến ngày bàn giao.</p>
                 </div>
               ) : (
-                <div className="border border-stone-200 rounded-xl overflow-hidden">
+                <div className="border border-stone-200 rounded-xl overflow-x-auto">
                   <table className="w-full text-left text-xs sm:text-sm">
                     <thead className="bg-stone-50 border-b border-stone-200 text-stone-700 font-semibold">
                       <tr>
@@ -3460,12 +3530,14 @@ export default function Properties() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Modal Thêm / Sửa Tòa nhà */}
       {isHouseModalOpen && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/60 p-4"
           onClick={() => !submittingHouse && setIsHouseModalOpen(false)}
         >
           <div
@@ -3630,6 +3702,7 @@ export default function Properties() {
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Modal Xem Trước & In Hợp Đồng Thuê Phòng / Mặt Bằng */}
@@ -3670,8 +3743,9 @@ export default function Properties() {
               : '........ m³';
 
           return (
+            <ModalPortal>
             <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4"
+              className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/65 p-4"
               onClick={() => setContractProperty(null)}
             >
               <div
@@ -3986,6 +4060,7 @@ export default function Properties() {
                 </div>
               </div>
             </div>
+            </ModalPortal>
           );
         })()}
     </>

@@ -28,6 +28,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import axiosClient from '../api/axiosClient';
+import ModalPortal from '../components/ModalPortal';
 import type { HouseItem, HouseSummary, PropertyItem } from './Properties';
 import {
   getDueBillingProperties,
@@ -66,6 +67,11 @@ const DEFAULT_PAYMENT_CONFIG: PaymentConfig = {
 };
 
 const DEFAULT_BRAND_NAME = 'Logen Development';
+
+function getCurrentPeriod(): { month: number; year: number } {
+  const d = new Date();
+  return { month: d.getMonth() + 1, year: d.getFullYear() };
+}
 
 const normalizeTransferPrefix = (brandName: string): string => {
   const cleaned = brandName
@@ -255,9 +261,7 @@ export default function Billings() {
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
 
   // Filters & Period State (Tự động đồng bộ kỳ tháng/năm hiện tại)
-  const now = new Date();
-  const currentMonth = now.getMonth() + 1;
-  const currentYear = now.getFullYear();
+  const [{ month: currentMonth, year: currentYear }] = useState(getCurrentPeriod);
 
   const [selectedMonth, setSelectedMonth] = useState<number | 'ALL'>(currentMonth);
   const [selectedYear, setSelectedYear] = useState<number>(currentYear);
@@ -267,12 +271,9 @@ export default function Billings() {
   // Danh sách các kỳ hóa đơn thực tế (chỉ các tháng có dữ liệu + tháng hiện tại)
   const availablePeriods = useMemo(() => {
     const periodSet = new Set<string>();
-    const cur = new Date();
-    const curM = cur.getMonth() + 1;
-    const curY = cur.getFullYear();
 
     // 1. Luôn có Tháng hiện tại
-    periodSet.add(`${curY}-${curM}`);
+    periodSet.add(`${currentYear}-${currentMonth}`);
 
     // 2. Chỉ đưa vào các kỳ THỰC TẾ đã có hóa đơn trong dữ liệu
     for (const b of billings) {
@@ -290,7 +291,7 @@ export default function Billings() {
         return { year, month };
       })
       .sort((a, b) => b.year * 12 + b.month - (a.year * 12 + a.month));
-  }, [billings, selectedMonth, selectedYear]);
+  }, [billings, selectedMonth, selectedYear, currentMonth, currentYear]);
 
   // Vị trí của kỳ đang chọn trong danh sách kỳ có sẵn
   const currentPeriodIndex = useMemo(() => {
@@ -1060,7 +1061,7 @@ export default function Billings() {
       }
     } catch {
       await handleDownloadInvoiceSlip(bill);
-      setBannerError('Không thể copy tự động, đã tải phiếu hóa đơn về máy để bạn gửi qua Zalo.');
+      setBannerError('Không thể sao chép tự động, đã tải phiếu hóa đơn về máy để bạn gửi qua Zalo.');
     } finally {
       setCopyingQrId(null);
     }
@@ -1596,7 +1597,7 @@ export default function Billings() {
           </button>
 
           {/* Dropdown danh sách tháng cố định độ rộng để các nút hai bên không bị xê dịch */}
-          <div className="relative w-52 sm:w-56">
+          <div className="relative flex-1 min-w-0 sm:flex-none sm:w-56">
             <select
               value={selectedMonth === 'ALL' ? 'ALL' : `${selectedMonth}-${selectedYear}`}
               onChange={(e) => {
@@ -2164,7 +2165,7 @@ export default function Billings() {
                             >
                               <Check className="w-3.5 h-3.5" />
                               <span>
-                                {payingId === item.id ? 'Đang lưu...' : 'Đã thu'}
+                                {payingId === item.id ? 'Đang lưu…' : 'Đã thu'}
                               </span>
                             </button>
                           ) : (
@@ -2196,8 +2197,9 @@ export default function Billings() {
 
       {/* Modal Lập hóa đơn mới */}
       {isModalOpen && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/65 p-4"
           onClick={closeModal}
         >
           <div
@@ -2553,12 +2555,14 @@ export default function Billings() {
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Modal Thông Báo & Thanh Toán (Chuyển khoản VietQR hoặc Thu tiền mặt) */}
       {selectedQrBill && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/65 p-4"
           onClick={() => setSelectedQrBill(null)}
         >
           <div
@@ -2834,12 +2838,14 @@ export default function Billings() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* Modal Cài Đặt Tài Khoản Nhận Tiền */}
       {isSettingsOpen && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/65 p-4"
           onClick={() => setIsSettingsOpen(false)}
         >
           <div
@@ -2949,12 +2955,14 @@ export default function Billings() {
             </form>
           </div>
         </div>
+        </ModalPortal>
       )}
 
       {/* MODAL LẬP HÓA ĐƠN HÀNG LOẠT KIỂU BẢNG NHANH (EXCEL GRID) */}
       {isAutoBillingModalOpen && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-3 sm:p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/65 p-3 sm:p-4"
           onClick={() => {
             if (!submittingCandidateId && !submittingAllCandidates) {
               setIsAutoBillingModalOpen(false);
@@ -3304,6 +3312,7 @@ export default function Billings() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </>
   );

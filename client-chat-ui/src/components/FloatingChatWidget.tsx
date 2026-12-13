@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import {
   Send,
@@ -20,7 +20,7 @@ import {
   sendChatMessage,
   type PublicSettings,
 } from '../api/chatApi';
-import { useChatWidget } from '../context/ChatWidgetContext';
+import { useChatWidget } from '../context/chatWidgetStore';
 
 interface ChatMessage {
   id: string;
@@ -60,6 +60,21 @@ function formatTime(date: Date): string {
   });
 }
 
+function getCurrentTimeLabel(): string {
+  return formatTime(new Date());
+}
+
+function createInitialMessages(settings: PublicSettings): ChatMessage[] {
+  return [
+    {
+      id: uuidv4(),
+      sender: 'ai',
+      text: buildWelcomeMessage(settings),
+      timestamp: getCurrentTimeLabel(),
+    },
+  ];
+}
+
 function renderCleanMessageText(text: string) {
   const normalized = text
     .replace(/^#{1,6}\s+/gm, '')
@@ -85,8 +100,10 @@ function buildWelcomeMessage(settings: PublicSettings): string {
 export default function FloatingChatWidget() {
   const { isOpen, inputText, setInputText, toggleChat, closeChat, settings } = useChatWidget();
 
-  const [sessionId, setSessionId] = useState<string>('');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [sessionId, setSessionId] = useState<string>(() => uuidv4());
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    createInitialMessages(DEFAULT_PUBLIC_SETTINGS),
+  );
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -101,32 +118,19 @@ export default function FloatingChatWidget() {
   const startNewSession = useCallback(() => {
     const newId = uuidv4();
     setSessionId(newId);
-    setMessages([
-      {
-        id: uuidv4(),
-        sender: 'ai',
-        text: buildWelcomeMessage(settingsRef.current || DEFAULT_PUBLIC_SETTINGS),
-        timestamp: formatTime(new Date()),
-      },
-    ]);
+    setMessages(createInitialMessages(settingsRef.current || DEFAULT_PUBLIC_SETTINGS));
     setInputText('');
   }, [setInputText]);
 
-  useEffect(() => {
-    startNewSession();
-  }, [startNewSession]);
-
-  useEffect(() => {
-    setMessages((prev) => {
-      if (prev.length === 1 && prev[0].sender === 'ai') {
-        const nextText = buildWelcomeMessage(settings);
-        if (prev[0].text !== nextText) {
-          return [{ ...prev[0], text: nextText }];
-        }
+  const displayedMessages = useMemo(() => {
+    if (messages.length === 1 && messages[0].sender === 'ai') {
+      const nextText = buildWelcomeMessage(settings);
+      if (messages[0].text !== nextText) {
+        return [{ ...messages[0], text: nextText }];
       }
-      return prev;
-    });
-  }, [settings]);
+    }
+    return messages;
+  }, [messages, settings]);
 
   useEffect(() => {
     if (isOpen) {
@@ -160,7 +164,7 @@ export default function FloatingChatWidget() {
       id: uuidv4(),
       sender: 'user',
       text: trimmed,
-      timestamp: formatTime(new Date()),
+      timestamp: getCurrentTimeLabel(),
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -181,7 +185,7 @@ export default function FloatingChatWidget() {
         text:
           result.response ||
           `Dạ hiện phản hồi đang hơi chậm. Anh/chị gọi hoặc nhắn Zalo ${settings.hotline} để em hỗ trợ ngay nhé!`,
-        timestamp: formatTime(new Date()),
+        timestamp: getCurrentTimeLabel(),
       };
       setMessages((prev) => [...prev, aiMsg]);
     } catch (error: unknown) {
@@ -206,7 +210,7 @@ export default function FloatingChatWidget() {
         id: uuidv4(),
         sender: 'ai',
         text: friendlyMessage,
-        timestamp: formatTime(new Date()),
+        timestamp: getCurrentTimeLabel(),
         isError: true,
       };
       setMessages((prev) => [...prev, errorMsg]);
@@ -225,8 +229,8 @@ export default function FloatingChatWidget() {
     <div
       className={
         isOpen
-          ? 'fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-5 sm:right-5 z-40 flex flex-col items-end'
-          : 'fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 flex flex-col items-end'
+          ? 'fixed inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-5 sm:right-5 z-[60] flex flex-col items-end'
+          : 'fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[60] flex flex-col items-end'
       }
     >
       {/* Hộp chat nổi */}
@@ -284,9 +288,9 @@ export default function FloatingChatWidget() {
 
           {/* Khung tin nhắn */}
           <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3.5 bg-stone-50">
-            {messages.map((msg, idx) => {
+            {displayedMessages.map((msg, idx) => {
               const isUser = msg.sender === 'user';
-              const isLast = idx === messages.length - 1;
+              const isLast = idx === displayedMessages.length - 1;
               return (
                 <div
                   key={msg.id}
@@ -353,7 +357,7 @@ export default function FloatingChatWidget() {
                 <div className="bg-white border border-stone-200 rounded-2xl rounded-bl-none px-4 py-2.5 shadow-2xs flex items-center gap-2">
                   <Loader2 className="w-3.5 h-3.5 text-emerald-700 animate-spin shrink-0" />
                   <span className="text-xs text-stone-500 font-medium">
-                    Đang trả lời...
+                    Đang trả lời…
                   </span>
                 </div>
               </div>
@@ -394,7 +398,7 @@ export default function FloatingChatWidget() {
               onChange={(e) => setInputText(e.target.value)}
               disabled={isLoading}
               placeholder={
-                isLoading ? 'Đang trả lời...' : 'Nhắn tin hoặc hẹn xem phòng...'
+                isLoading ? 'Đang trả lời…' : 'Nhắn tin hoặc hẹn xem phòng…'
               }
               className="flex-1 bg-stone-50 focus:bg-white text-stone-900 placeholder-stone-400 text-sm rounded-xl px-3.5 py-2.5 border border-stone-200 focus:border-emerald-600 focus:outline-none transition-colors"
             />

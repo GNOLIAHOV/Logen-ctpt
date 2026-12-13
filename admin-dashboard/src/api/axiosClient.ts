@@ -54,6 +54,24 @@ function resolveCoreApiUrl(): string {
   return envUrl || 'http://localhost:3001';
 }
 
+export function resolveClientPortalUrl(): string {
+  const envUrl = (import.meta.env.VITE_CLIENT_URL as string | undefined)?.trim();
+  const isLocalhost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  if (!isLocalhost) {
+    if (!envUrl || envUrl.includes('localhost') || envUrl.includes('127.0.0.1')) {
+      return 'https://logen-phongtro.vercel.app/';
+    }
+    return envUrl;
+  }
+
+  return envUrl || 'http://localhost:5174/';
+}
+
+export const CLIENT_PORTAL_URL = resolveClientPortalUrl();
+
 const axiosClient = axios.create({
   baseURL: resolveCoreApiUrl(),
   headers: {

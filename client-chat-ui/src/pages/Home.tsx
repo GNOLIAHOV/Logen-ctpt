@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   MapPin,
@@ -41,7 +41,8 @@ import {
   type PropertyItem,
   type PropertyType,
 } from '../api/chatApi';
-import { useChatWidget } from '../context/ChatWidgetContext';
+import { useChatWidget } from '../context/chatWidgetStore';
+import ModalPortal from '../components/ModalPortal';
 
 const SAMPLE_ROOM_IMAGES = [
   'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=1000&q=80',
@@ -108,7 +109,7 @@ export default function Home() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedProperty, modalImages.length]);
 
-  const loadProperties = async () => {
+  const loadProperties = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
@@ -124,11 +125,36 @@ export default function Home() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [refreshHouses]);
 
   useEffect(() => {
-    void loadProperties();
-  }, []);
+    let active = true;
+
+    const init = async () => {
+      try {
+        const [allItems] = await Promise.all([fetchProperties(), refreshHouses()]);
+        if (!active) return;
+        const availableItems = allItems.filter(
+          (item) => item.status === 'AVAILABLE' || item.status === 'SOON_TO_BE_AVAILABLE'
+        );
+        setProperties(availableItems);
+      } catch {
+        if (!active) return;
+        setError(
+          'Hiện chưa tải được danh sách phòng. Vui lòng tải lại trang hoặc gọi trực tiếp hotline để được hỗ trợ.'
+        );
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    void init();
+    return () => {
+      active = false;
+    };
+  }, [refreshHouses]);
 
   const availableHouses = useMemo(() => {
     const countsByHouse = new Map<string, number>();
@@ -165,19 +191,16 @@ export default function Home() {
       .sort((a, b) => a.code.localeCompare(b.code));
   }, [houses, properties]);
 
-  useEffect(() => {
-    if (
-      selectedHouseFilter !== 'ALL' &&
-      availableHouses.length > 0 &&
-      !availableHouses.some((h) => h.id === selectedHouseFilter)
-    ) {
-      setSelectedHouseFilter('ALL');
-    }
-  }, [availableHouses, selectedHouseFilter]);
+  const effectiveHouseFilter =
+    selectedHouseFilter !== 'ALL' &&
+    availableHouses.length > 0 &&
+    !availableHouses.some((h) => h.id === selectedHouseFilter)
+      ? 'ALL'
+      : selectedHouseFilter;
 
   const filteredProperties = useMemo(() => {
     return properties.filter((item) => {
-      if (selectedHouseFilter !== 'ALL' && (item.houseId || item.house?.id) !== selectedHouseFilter) {
+      if (effectiveHouseFilter !== 'ALL' && (item.houseId || item.house?.id) !== effectiveHouseFilter) {
         return false;
       }
 
@@ -206,7 +229,7 @@ export default function Home() {
 
       return true;
     });
-  }, [properties, selectedHouseFilter, typeParam, maxPriceFilter, searchQuery]);
+  }, [properties, effectiveHouseFilter, typeParam, maxPriceFilter, searchQuery]);
 
   const handleTypeSelect = (type: PropertyType | 'ALL') => {
     if (type === 'ALL') {
@@ -265,7 +288,7 @@ export default function Home() {
               <a
                 href={zaloHref}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm px-4 py-3 rounded-xl transition-colors whitespace-nowrap shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />
@@ -413,17 +436,6 @@ export default function Home() {
                   <LayoutList className="w-4 h-4" />
                 </button>
               </div>
-
-              {/* Nút Làm mới */}
-              <button
-                type="button"
-                onClick={() => void loadProperties()}
-                disabled={isLoading}
-                title="Cập nhật danh sách phòng mới nhất"
-                className="p-2.5 rounded-xl text-stone-600 hover:text-emerald-800 hover:bg-stone-100 border border-stone-200 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-emerald-700' : ''}`} />
-              </button>
             </div>
           </div>
 
@@ -438,7 +450,7 @@ export default function Home() {
                 type="button"
                 onClick={() => setSelectedHouseFilter('ALL')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-                  selectedHouseFilter === 'ALL'
+                  effectiveHouseFilter === 'ALL'
                     ? 'bg-emerald-700 text-white'
                     : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                 }`}
@@ -451,7 +463,7 @@ export default function Home() {
                   type="button"
                   onClick={() => setSelectedHouseFilter(h.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
-                    selectedHouseFilter === h.id
+                    effectiveHouseFilter === h.id
                       ? 'bg-emerald-700 text-white'
                       : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                   }`}
@@ -463,9 +475,21 @@ export default function Home() {
           )}
 
           {/* Thanh trạng thái số lượng phòng */}
-          <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
-            <div>
-              Hiện có <span className="font-bold text-stone-900">{filteredProperties.length}</span> phòng / mặt bằng đang trống
+          <div className="mt-4 pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+            <div className="flex items-center gap-2.5">
+              <span>
+                Hiện có <span className="font-bold text-stone-900">{filteredProperties.length}</span> phòng / mặt bằng đang trống
+              </span>
+              <button
+                type="button"
+                onClick={() => void loadProperties()}
+                disabled={isLoading}
+                title="Cập nhật danh sách phòng mới nhất"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-stone-600 hover:text-emerald-800 hover:bg-stone-100 border border-stone-200 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-emerald-700' : ''}`} />
+                <span>Làm mới</span>
+              </button>
             </div>
             <div>
               <span className="font-medium text-emerald-800">Phòng thật chính chủ, cập nhật hôm nay</span>
@@ -551,7 +575,7 @@ export default function Home() {
               return (
                 <article
                   key={property.id}
-                  className="group bg-white rounded-2xl border border-stone-200/90 hover:border-emerald-600 hover:shadow-xl transition-shadow duration-300 flex flex-col overflow-hidden"
+                  className="group bg-white rounded-2xl border border-stone-200/90 hover:border-emerald-600 hover:shadow-md transition-shadow duration-300 flex flex-col overflow-hidden"
                 >
                   {/* Khung ảnh thực tế */}
                   <div
@@ -676,7 +700,7 @@ export default function Home() {
                         <a
                           href={zaloHref}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="py-2.5 px-2 rounded-xl text-xs font-semibold bg-blue-50 hover:bg-blue-100 active:bg-blue-200 active:scale-[0.97] text-blue-700 border border-blue-200 transition-colors cursor-pointer text-center flex items-center justify-center gap-1 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                         >
                           <MessageCircle className="w-3.5 h-3.5 text-blue-600 shrink-0" />
@@ -838,7 +862,7 @@ export default function Home() {
                         <a
                           href={zaloHref}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 active:scale-[0.97] border border-blue-200 transition-colors whitespace-nowrap"
                         >
                           <MessageCircle className="w-4 h-4" />
@@ -1009,7 +1033,7 @@ export default function Home() {
               <a
                 href={zaloHref}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="w-full inline-flex items-center justify-center gap-2 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 active:scale-[0.98] text-white font-medium text-xs py-2.5 px-4 rounded-xl transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 tabular-nums"
               >
                 <MessageCircle className="w-4 h-4" />
@@ -1023,8 +1047,9 @@ export default function Home() {
 
       {/* 5. LIGHTBOX THƯ VIỆN ẢNH & CHI TIẾT PHÒNG */}
       {selectedProperty && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-50 bg-stone-950/75 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-[70] bg-stone-950/75 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
           onClick={closePropertyDetails}
         >
           <div
@@ -1191,7 +1216,7 @@ export default function Home() {
                 <a
                   href={zaloHref}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 active:bg-blue-200 active:scale-[0.98] border border-blue-200 transition-colors whitespace-nowrap"
                 >
                   <MessageCircle className="w-4 h-4" />
@@ -1220,6 +1245,7 @@ export default function Home() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </>
   );

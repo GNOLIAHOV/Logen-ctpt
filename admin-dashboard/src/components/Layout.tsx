@@ -14,16 +14,17 @@ import {
   CheckCircle2,
   AlertCircle,
   PhoneCall,
+  Menu,
 } from 'lucide-react';
 import axios from 'axios';
 import axiosClient, {
   ADMIN_USER_KEY,
+  CLIENT_PORTAL_URL,
   clearAuthSession,
   getStoredAdmin,
   setAuthSession,
 } from '../api/axiosClient';
-
-const CLIENT_PORTAL_URL = import.meta.env.VITE_CLIENT_URL || 'http://localhost:5174/';
+import ModalPortal from './ModalPortal';
 
 interface StoredAdmin {
   id?: string;
@@ -75,6 +76,7 @@ export default function Layout() {
     DEFAULT_LAYOUT_SETTINGS,
   );
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'CONTACT' | 'SECURITY'>('CONTACT');
 
   const [contactForm, setContactForm] = useState<LayoutSettingsState>(
@@ -121,15 +123,20 @@ export default function Layout() {
   }, [systemSettings.brandName]);
 
   useEffect(() => {
-    if (!isAccountModalOpen) return;
+    if (!isAccountModalOpen && !isMobileMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !savingContact && !savingPassword) {
-        setIsAccountModalOpen(false);
+      if (e.key === 'Escape') {
+        if (isAccountModalOpen && !savingContact && !savingPassword) {
+          setIsAccountModalOpen(false);
+        }
+        if (isMobileMenuOpen) {
+          setIsMobileMenuOpen(false);
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isAccountModalOpen, savingContact, savingPassword]);
+  }, [isAccountModalOpen, isMobileMenuOpen, savingContact, savingPassword]);
 
   const openAccountModal = (tab: 'CONTACT' | 'SECURITY' = 'CONTACT') => {
     setActiveTab(tab);
@@ -251,9 +258,9 @@ export default function Layout() {
 
   return (
     <>
-      <div className="min-h-screen flex bg-stone-100/70 text-stone-900 font-sans antialiased">
-        {/* Sidebar quản trị */}
-        <aside className="sticky top-0 h-screen w-60 bg-stone-900 text-stone-100 flex flex-col shrink-0 border-r border-stone-800">
+      <div className="min-h-screen w-full max-w-full overflow-x-clip flex bg-stone-100/70 text-stone-900 font-sans antialiased">
+        {/* Sidebar quản trị (Desktop >= lg) */}
+        <aside className="hidden lg:flex sticky top-0 h-screen w-60 bg-stone-900 text-stone-100 flex-col shrink-0 border-r border-stone-800">
           {/* Thương hiệu */}
           <div className="h-18 px-5 flex items-center gap-3 border-b border-stone-800">
             <div className="w-9 h-9 rounded-lg bg-emerald-700 flex items-center justify-center text-white shrink-0">
@@ -299,7 +306,7 @@ export default function Layout() {
             <a
               href={CLIENT_PORTAL_URL}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-300 bg-stone-800/70 hover:bg-stone-800 border border-stone-700/80 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <span className="flex items-center gap-2">
@@ -321,22 +328,32 @@ export default function Layout() {
         </aside>
 
         {/* Khung nội dung chính */}
-        <div className="flex-1 flex flex-col min-w-0">
-          <header className="sticky top-0 z-20 h-18 bg-white border-b border-stone-200 px-4 sm:px-6 flex items-center justify-between shrink-0 gap-3">
-            <div className="min-w-0 flex-1">
-              <h2 className="text-base font-bold text-stone-900 truncate">
-                Hệ thống quản lý {systemSettings.brandName}
-              </h2>
-              <p className="hidden 2xl:block text-xs text-stone-500 truncate">
-                Quản lý phòng trọ, mặt bằng, hợp đồng thuê và hóa đơn điện nước
-              </p>
+        <div className="flex-1 flex flex-col min-w-0 max-w-full">
+          <header className="sticky top-0 z-20 h-16 sm:h-18 bg-white border-b border-stone-200 px-3 sm:px-6 flex items-center justify-between shrink-0 gap-2 sm:gap-3">
+            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(true)}
+                aria-label="Mở menu điều hướng"
+                className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-stone-200 bg-stone-50 hover:bg-stone-100 text-stone-700 transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm sm:text-base font-bold text-stone-900 truncate">
+                  Hệ thống quản lý {systemSettings.brandName}
+                </h2>
+                <p className="hidden 2xl:block text-xs text-stone-500 truncate">
+                  Quản lý phòng trọ, mặt bằng, hợp đồng thuê và hóa đơn điện nước
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <a
                 href={CLIENT_PORTAL_URL}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="hidden 2xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-stone-700 bg-stone-50 hover:bg-stone-100 border border-stone-200 transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
               >
                 <ExternalLink className="w-3.5 h-3.5 text-emerald-700" />
@@ -355,11 +372,11 @@ export default function Layout() {
                 <span className="hidden sm:inline">Cài đặt</span>
               </button>
 
-              <div className="flex items-center gap-2 pl-2.5 border-l border-stone-200">
+              <div className="hidden sm:flex items-center gap-2 pl-2.5 border-l border-stone-200">
                 <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 font-bold flex items-center justify-center text-xs border border-emerald-200">
                   QL
                 </div>
-                <div className="hidden sm:block text-left">
+                <div className="text-left">
                   <span className="text-xs font-semibold text-stone-900 block leading-tight">
                     {adminDisplayName}
                   </span>
@@ -370,16 +387,17 @@ export default function Layout() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-700 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                aria-label="Đăng xuất"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium text-rose-700 hover:bg-rose-50 border border-rose-200 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
                 title="Đăng xuất khỏi hệ thống"
               >
-                <LogOut className="w-3.5 h-3.5" />
+                <LogOut className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Đăng xuất</span>
               </button>
             </div>
           </header>
 
-          <main className="flex-1 p-4 sm:p-6 overflow-y-auto">
+          <main className="flex-1 p-3 sm:p-6 min-w-0 max-w-full overflow-x-clip">
             <Suspense
               fallback={
                 <div className="min-h-[40vh] flex items-center justify-center text-sm text-stone-500">
@@ -393,10 +411,97 @@ export default function Layout() {
         </div>
       </div>
 
+      {/* Mobile Sidebar Drawer */}
+      {isMobileMenuOpen && (
+        <ModalPortal>
+          <div className="fixed inset-0 z-[70] lg:hidden flex">
+            <div
+              className="fixed inset-0 bg-stone-950/60"
+              onClick={() => setIsMobileMenuOpen(false)}
+            />
+            <aside className="relative z-10 w-64 max-w-[82vw] h-full bg-stone-900 text-stone-100 flex flex-col border-r border-stone-800">
+              <div className="h-16 px-4 flex items-center justify-between gap-2 border-b border-stone-800">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-700 flex items-center justify-center text-white shrink-0">
+                    <Home className="w-4 h-4 text-white" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-bold text-sm text-white truncate">
+                      {systemSettings.brandName}
+                    </div>
+                    <p className="text-[11px] text-stone-400 truncate">
+                      Quản lý nhà trọ &amp; mặt bằng
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Đóng menu điều hướng"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="w-8 h-8 rounded-lg text-stone-400 hover:text-white hover:bg-stone-800 flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+                <div className="px-3 pb-2 text-xs font-medium text-stone-400">
+                  Nghiệp vụ quản lý
+                </div>
+                {navItems.map(({ to, label, icon: Icon, end }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                        isActive
+                          ? 'bg-emerald-700 text-white'
+                          : 'text-stone-300 hover:bg-stone-800 hover:text-white'
+                      }`
+                    }
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{label}</span>
+                  </NavLink>
+                ))}
+
+                <div className="pt-4 px-3 pb-2 text-xs font-medium text-stone-400">
+                  Trang khách thuê
+                </div>
+                <a
+                  href={CLIENT_PORTAL_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium text-emerald-300 bg-stone-800/70 hover:bg-stone-800 border border-stone-700/80 transition-colors whitespace-nowrap"
+                >
+                  <span className="flex items-center gap-2">
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    <span>Mở trang khách thuê</span>
+                  </span>
+                </a>
+              </nav>
+
+              <div className="p-4 border-t border-stone-800 text-[11px] text-stone-400 space-y-1">
+                <div className="text-stone-300 font-medium truncate">
+                  {adminDisplayName}
+                </div>
+                <div className="text-stone-400 tabular-nums">
+                  Hotline: {systemSettings.hotline}
+                </div>
+              </div>
+            </aside>
+          </div>
+        </ModalPortal>
+      )}
+
       {/* Modal Cài đặt hệ thống & Đổi mật khẩu quản trị */}
       {isAccountModalOpen && (
+        <ModalPortal>
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/65 p-4"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-stone-950/65 p-4"
           onClick={() => {
             if (!savingContact && !savingPassword) {
               setIsAccountModalOpen(false);
@@ -557,7 +662,7 @@ export default function Layout() {
                   </div>
 
                   <p className="text-[11px] text-stone-500 leading-relaxed">
-                    Thay đổi tại đây sẽ cập nhật ngay sang trang khách thuê, mẫu hợp đồng và khung chat tư vấn..
+                    Thay đổi tại đây sẽ cập nhật ngay sang trang khách thuê, mẫu hợp đồng và khung chat tư vấn.
                   </p>
                 </div>
 
@@ -687,6 +792,7 @@ export default function Layout() {
             )}
           </div>
         </div>
+        </ModalPortal>
       )}
     </>
   );

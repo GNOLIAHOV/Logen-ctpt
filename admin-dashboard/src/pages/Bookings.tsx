@@ -140,7 +140,30 @@ export default function Bookings() {
   };
 
   useEffect(() => {
-    void fetchBookings();
+    let active = true;
+
+    const init = async () => {
+      try {
+        const res = await axiosClient.get<PaginatedBookingsResponse>('/bookings', {
+          params: { limit: 100 },
+        });
+        if (!active) return;
+        setBookings(res.data.data || []);
+      } catch {
+        if (active) {
+          setError('Không thể tải danh sách lịch hẹn từ máy chủ.');
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void init();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleUpdateStatus = async (id: string, newStatus: BookingStatus) => {
@@ -408,7 +431,7 @@ export default function Bookings() {
                           <a
                             href={`https://zalo.me/${item.phoneNumber.replace(/\D/g, '')}`}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold border border-blue-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                             title="Mở ứng dụng Zalo chat"
                           >

@@ -4,7 +4,7 @@ import {
   Building2,
   CalendarClock,
   ReceiptText,
-  ArrowRight,
+  ChevronRight,
   Plus,
   Phone,
   Clock,
@@ -20,6 +20,11 @@ import { getDueBillingProperties } from '../utils/billing-automation';
 const formatVND = (amount: number): string => {
   return new Intl.NumberFormat('vi-VN').format(amount) + ' ₫';
 };
+
+function getCurrentMonthYear(): { month: number; year: number } {
+  const d = new Date();
+  return { month: d.getMonth() + 1, year: d.getFullYear() };
+}
 
 const BOOKING_STATUS_LABELS: Record<BookingStatus, { label: string; className: string }> = {
   PENDING: {
@@ -90,7 +95,50 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    void loadDashboardData();
+    let active = true;
+
+    const init = async () => {
+      try {
+        const [houseRes, propRes, bookRes, billRes] = await Promise.all([
+          axiosClient.get<HouseItem[]>('/houses'),
+          axiosClient.get<{ data: PropertyItem[]; meta: { total: number } }>(
+            '/properties',
+            { params: { limit: 100 } },
+          ),
+          axiosClient.get<{ data: BookingItem[]; meta: { total: number } }>(
+            '/bookings',
+            { params: { limit: 100 } },
+          ),
+          axiosClient.get<{ data: BillingItem[]; meta: { total: number } }>(
+            '/billings',
+            { params: { limit: 100 } },
+          ),
+        ]);
+        if (!active) return;
+
+        const houseList = Array.isArray(houseRes.data) ? houseRes.data : [];
+        const props = propRes.data.data || [];
+        const books = bookRes.data.data || [];
+        const bills = billRes.data.data || [];
+
+        setHouses(houseList);
+        setProperties(props);
+        setRecentBookings(books);
+        setUnpaidBillings(bills.filter((b) => b.status === 'UNPAID'));
+        setAllBillings(bills);
+      } catch {
+        // Ignore summary error silently
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void init();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleMarkAsPaid = async (item: BillingItem) => {
@@ -130,9 +178,7 @@ export default function Dashboard() {
     return getDueBillingProperties(properties, allBillings).length;
   }, [properties, allBillings]);
 
-  const now = new Date();
-  const curMonth = now.getMonth() + 1;
-  const curYear = now.getFullYear();
+  const [{ month: curMonth, year: curYear }] = useState(getCurrentMonthYear);
 
   const houseOverviewList = useMemo(() => {
     return houses.map((house) => {
@@ -222,7 +268,7 @@ export default function Dashboard() {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-amber-100/70 text-amber-950 border border-amber-300 font-semibold text-xs transition-colors shrink-0 whitespace-nowrap"
           >
             <span>Đến trang Hóa đơn ({dueBillingCount})</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ChevronRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       )}
@@ -272,7 +318,7 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center justify-between text-xs text-stone-600 tabular-nums">
             <span>{roomCount} phòng trọ, {commercialCount} mặt bằng</span>
-            <ArrowRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
           </div>
         </Link>
 
@@ -291,7 +337,7 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center justify-between text-xs text-stone-600 tabular-nums">
             <span>{unpaidBillings.length} hóa đơn chưa thanh toán</span>
-            <ArrowRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
           </div>
         </Link>
 
@@ -310,7 +356,7 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center justify-between text-xs text-stone-600 tabular-nums">
             <span>{recentBookings.length} lịch hẹn gần đây</span>
-            <ArrowRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-stone-400 shrink-0" />
           </div>
         </Link>
       </div>
@@ -394,7 +440,7 @@ export default function Dashboard() {
                     className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 hover:text-emerald-950 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors whitespace-nowrap"
                   >
                     <span>Hóa đơn tòa nhà</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </div>
@@ -422,7 +468,7 @@ export default function Dashboard() {
               className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 transition-colors flex items-center gap-1 whitespace-nowrap"
             >
               <span>Xem tất cả</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -472,7 +518,7 @@ export default function Dashboard() {
                       <a
                         href={`https://zalo.me/${book.phoneNumber}`}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-stone-50 text-blue-700 border border-stone-200 transition-colors whitespace-nowrap"
                       >
                         Zalo
@@ -508,7 +554,7 @@ export default function Dashboard() {
               className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 transition-colors flex items-center gap-1 whitespace-nowrap"
             >
               <span>Xem tất cả</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -557,7 +603,7 @@ export default function Dashboard() {
                       title="Xác nhận khách đã nộp tiền"
                     >
                       <Check className="w-3.5 h-3.5" />
-                      <span>{payingId === bill.id ? 'Đang lưu...' : 'Đã thu'}</span>
+                      <span>{payingId === bill.id ? 'Đang lưu…' : 'Đã thu'}</span>
                     </button>
                   </div>
                 </div>

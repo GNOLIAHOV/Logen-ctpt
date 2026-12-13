@@ -3,7 +3,7 @@ import path from 'node:path';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import type { NextFunction, Request, Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:5173',
@@ -39,7 +39,7 @@ export function configureApp(app: INestApplication): INestApplication {
   }
 
   // Standard security headers on every response
-  app.use((_req: Request, res: Response, next: NextFunction) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -51,6 +51,14 @@ export function configureApp(app: INestApplication): INestApplication {
       'Permissions-Policy',
       'camera=(), microphone=(), geolocation=()',
     );
+    const isSwaggerPath =
+      process.env.DISABLE_SWAGGER !== 'true' && req.path.startsWith('/api/docs');
+    if (!isSwaggerPath) {
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'none'; frame-ancestors 'none'",
+      );
+    }
     next();
   });
 
@@ -71,6 +79,94 @@ export function configureApp(app: INestApplication): INestApplication {
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
+
+  // Active Origin/Referer guard for state-mutating requests
+  const mutatingMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (!mutatingMethods.has(req.method.toUpperCase())) {
+      next();
+      return;
+    }
+
+    const rawOrigin = req.headers.origin;
+    if (typeof rawOrigin === 'string' && rawOrigin.trim().length > 0) {
+      const normalized = rawOrigin.trim().replace(/\/$/, '');
+      if (!allowedOrigins.has(normalized)) {
+        res.status(403).json({
+          statusCode: 403,
+          message: 'Nguồn truy cập không được phép.',
+        });
+        return;
+      }
+      next();
+      return;
+    }
+
+    const rawReferer = req.headers.referer;
+    if (typeof rawReferer === 'string' && rawReferer.trim().length > 0) {
+      try {
+        const refOrigin = new URL(rawReferer.trim()).origin.replace(/\/$/, '');
+        if (!allowedOrigins.has(refOrigin)) {
+          res.status(403).json({
+            statusCode: 403,
+            message: 'Nguồn truy cập không được phép.',
+          });
+          return;
+        }
+      } catch {
+        res.status(403).json({
+          statusCode: 403,
+          message: 'Nguồn truy cập không được phép.',
+        });
+        return;
+      }
+    }
+
+    next();
+  });
+
+  app.use(express.json({ limit: '512kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '512kb' }));
+  app.use(
+    (
+      err: unknown,
+      _req: Request,
+      res: Response,
+      next: NextFunction,
+    ) => {
+      if (err && typeof err === 'object') {
+        const bodyErr = err as {
+          type?: string;
+          status?: number;
+          statusCode?: number;
+        };
+        if (
+          bodyErr.type === 'entity.too.large' ||
+          bodyErr.status === 413 ||
+          bodyErr.statusCode === 413
+        ) {
+          res.status(413).json({
+            statusCode: 413,
+            message: 'Dữ liệu gửi lên vượt quá giới hạn cho phép.',
+          });
+          return;
+        }
+        if (
+          err instanceof SyntaxError &&
+          (bodyErr.status === 400 ||
+            bodyErr.statusCode === 400 ||
+            'body' in bodyErr)
+        ) {
+          res.status(400).json({
+            statusCode: 400,
+            message: 'Dữ liệu JSON không hợp lệ.',
+          });
+          return;
+        }
+      }
+      next(err);
+    },
+  );
 
   app.useGlobalPipes(
     new ValidationPipe({
