@@ -44,8 +44,12 @@ async function main(): Promise<void> {
       console.log(`✔ Bootstrapped initial admin account: ${email}`);
     }
 
-    const propertyCount = await prisma.property.count();
-    needInitialSeed = propertyCount < 9;
+    const enableDemoSeed =
+      process.env.ENABLE_DEMO_SEED?.trim().toLowerCase() === 'true';
+    if (enableDemoSeed) {
+      const propertyCount = await prisma.property.count();
+      needInitialSeed = propertyCount < 9;
+    }
   } finally {
     await prisma.$disconnect();
   }
@@ -56,7 +60,7 @@ async function main(): Promise<void> {
     const seedScript = join(currentDir, 'seed-multi-house.js');
     execFileSync(process.execPath, [seedScript], { stdio: 'inherit' });
   } else {
-    console.log('✔ Existing database detected — preserving production data.');
+    console.log('✔ Production bootstrap complete — demo auto-seed disabled.');
   }
 }
 
