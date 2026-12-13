@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import axiosClient from '../api/axiosClient';
+import axiosClient, { clearApiCache } from '../api/axiosClient';
 import ModalPortal from '../components/ModalPortal';
 import type { HouseItem, HouseSummary, PropertyItem } from './Properties';
 import {
@@ -1523,7 +1523,10 @@ export default function Billings() {
 
           <button
             type="button"
-            onClick={() => void fetchData()}
+            onClick={() => {
+              clearApiCache();
+              void fetchData();
+            }}
             disabled={loading}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 active:bg-stone-100 active:scale-[0.98] text-stone-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
           >

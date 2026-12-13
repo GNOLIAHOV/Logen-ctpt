@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
-import axiosClient from '../api/axiosClient';
+import axiosClient, { clearApiCache } from '../api/axiosClient';
 import ModalPortal from '../components/ModalPortal';
 import {
   calculateLeaseMonths,
@@ -1477,7 +1477,10 @@ export default function Properties() {
         <div className="flex items-center sm:justify-end gap-2 flex-wrap shrink-0">
           <button
             type="button"
-            onClick={() => void fetchProperties()}
+            onClick={() => {
+              clearApiCache();
+              void fetchProperties();
+            }}
             disabled={loading}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
           >

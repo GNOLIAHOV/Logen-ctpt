@@ -1,4 +1,15 @@
-import axios from 'axios';
+import axios, { type AxiosResponse } from 'axios';
+import {
+  buildCacheKey,
+  clearApiCache,
+  deleteInFlight,
+  getCachedResponse,
+  getInFlight,
+  setCachedResponse,
+  setInFlight,
+} from './apiCache';
+
+export { clearApiCache };
 
 export const TOKEN_STORAGE_KEY = 'accessToken';
 export const ADMIN_USER_KEY = 'adminUser';
@@ -15,6 +26,7 @@ export function getStoredToken(): string | null {
 }
 
 export function setAuthSession(token: string, admin?: unknown): void {
+  clearApiCache();
   sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
   if (admin !== undefined) {
     sessionStorage.setItem(ADMIN_USER_KEY, JSON.stringify(admin));
@@ -34,6 +46,7 @@ export function getStoredAdmin<T>(): T | null {
 }
 
 export function clearAuthSession(): void {
+  clearApiCache();
   sessionStorage.removeItem(TOKEN_STORAGE_KEY);
   sessionStorage.removeItem(ADMIN_USER_KEY);
   localStorage.removeItem(TOKEN_STORAGE_KEY);
@@ -72,10 +85,52 @@ export function resolveClientPortalUrl(): string {
 
 export const CLIENT_PORTAL_URL = resolveClientPortalUrl();
 
+const baseAdapter = axios.getAdapter(axios.defaults.adapter);
+
 const axiosClient = axios.create({
   baseURL: resolveCoreApiUrl(),
   headers: {
     'Content-Type': 'application/json',
+  },
+  adapter: (config) => {
+    const method = (config.method || 'get').toLowerCase();
+    const isBinary = config.responseType === 'blob' || config.responseType === 'arraybuffer';
+
+    if (method !== 'get' || isBinary) {
+      if (['post', 'put', 'patch', 'delete'].includes(method)) {
+        clearApiCache();
+        return baseAdapter(config).finally(() => {
+          clearApiCache();
+        });
+      }
+      return baseAdapter(config);
+    }
+
+    const token = getStoredToken();
+    const key = buildCacheKey(config.url || '', config.params, token);
+    const cached = getCachedResponse<AxiosResponse>(key);
+    if (cached) {
+      return Promise.resolve({ ...cached, config });
+    }
+
+    const existing = getInFlight<AxiosResponse>(key);
+    if (existing) {
+      return existing.then((res) => ({ ...res, config }));
+    }
+
+    const reqPromise = baseAdapter(config)
+      .then((res) => {
+        if (res.status >= 200 && res.status < 300) {
+          setCachedResponse(key, res);
+        }
+        return res;
+      })
+      .finally(() => {
+        deleteInFlight(key);
+      });
+
+    setInFlight(key, reqPromise);
+    return reqPromise;
   },
 });
 

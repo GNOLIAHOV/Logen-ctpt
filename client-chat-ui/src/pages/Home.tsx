@@ -132,7 +132,7 @@ export default function Home() {
 
     const init = async () => {
       try {
-        const [allItems] = await Promise.all([fetchProperties(), refreshHouses()]);
+        const allItems = await fetchProperties();
         if (!active) return;
         const availableItems = allItems.filter(
           (item) => item.status === 'AVAILABLE' || item.status === 'SOON_TO_BE_AVAILABLE'
@@ -154,7 +154,7 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, [refreshHouses]);
+  }, []);
 
   const availableHouses = useMemo(() => {
     const countsByHouse = new Map<string, number>();
@@ -250,6 +250,8 @@ export default function Home() {
           <img
             src="/images/real/hero-14b9.webp"
             alt={`Dịch vụ cho thuê phòng trọ và mặt bằng ${settings.brandName}`}
+            width={1024}
+            height={460}
             fetchPriority="high"
             className="absolute inset-0 w-full h-full object-cover"
           />
@@ -585,6 +587,8 @@ export default function Home() {
                     <img
                       src={heroImage}
                       alt={property.name}
+                      width={1024}
+                      height={640}
                       className="w-full h-full object-cover"
                       loading="lazy"
                       decoding="async"
@@ -742,6 +746,8 @@ export default function Home() {
                     <img
                       src={heroImage}
                       alt={property.name}
+                      width={1024}
+                      height={640}
                       className="w-full h-full object-cover"
                       loading="lazy"
                       decoding="async"

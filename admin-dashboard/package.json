@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "tsx --test src/utils/billing-automation.spec.ts src/utils/lease-expiration.spec.ts src/utils/contract-template.spec.ts",
+    "test": "tsx --test src/utils/billing-automation.spec.ts src/utils/lease-expiration.spec.ts src/utils/contract-template.spec.ts src/api/apiCache.spec.ts",
     "preview": "vite preview"
   },
   "dependencies": {

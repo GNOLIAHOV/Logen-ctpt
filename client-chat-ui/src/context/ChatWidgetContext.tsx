@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -13,48 +14,83 @@ import {
 } from '../api/chatApi';
 import { ChatWidgetContext } from './chatWidgetStore';
 
+const FOCUS_REFRESH_THROTTLE_MS = 30_000;
+
 export function ChatWidgetProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [inputText, setInputText] = useState<string>('');
   const [houses, setHouses] = useState<HouseItem[]>([]);
   const [settings, setSettings] = useState<PublicSettings>(DEFAULT_PUBLIC_SETTINGS);
 
+  const inFlightRef = useRef<Promise<void> | null>(null);
+  const lastFetchAtRef = useRef<number>(0);
+
   const refreshHouses = useCallback(async () => {
-    const [housesRes, settingsRes] = await Promise.allSettled([
-      fetchHouses(),
-      fetchPublicSettings(),
-    ]);
-    if (housesRes.status === 'fulfilled') {
-      setHouses(housesRes.value);
+    if (inFlightRef.current) {
+      return inFlightRef.current;
     }
-    if (settingsRes.status === 'fulfilled') {
-      setSettings(settingsRes.value);
-    }
+
+    const task = (async () => {
+      try {
+        const [housesRes, settingsRes] = await Promise.allSettled([
+          fetchHouses(),
+          fetchPublicSettings(),
+        ]);
+        lastFetchAtRef.current = Date.now();
+        if (housesRes.status === 'fulfilled') {
+          setHouses(housesRes.value);
+        }
+        if (settingsRes.status === 'fulfilled') {
+          setSettings(settingsRes.value);
+        }
+      } finally {
+        inFlightRef.current = null;
+      }
+    })();
+
+    inFlightRef.current = task;
+    return task;
   }, []);
 
   useEffect(() => {
     let active = true;
 
     const syncInitial = async () => {
-      const [housesRes, settingsRes] = await Promise.allSettled([
-        fetchHouses(),
-        fetchPublicSettings(),
-      ]);
-      if (!active) return;
-      if (housesRes.status === 'fulfilled') {
-        setHouses(housesRes.value);
+      if (inFlightRef.current) {
+        await inFlightRef.current;
+        return;
       }
-      if (settingsRes.status === 'fulfilled') {
-        setSettings(settingsRes.value);
-      }
+
+      const task = (async () => {
+        try {
+          const [housesRes, settingsRes] = await Promise.allSettled([
+            fetchHouses(),
+            fetchPublicSettings(),
+          ]);
+          lastFetchAtRef.current = Date.now();
+          if (!active) return;
+          if (housesRes.status === 'fulfilled') {
+            setHouses(housesRes.value);
+          }
+          if (settingsRes.status === 'fulfilled') {
+            setSettings(settingsRes.value);
+          }
+        } finally {
+          inFlightRef.current = null;
+        }
+      })();
+
+      inFlightRef.current = task;
+      await task;
     };
 
     void syncInitial();
 
     const handleVisibilityOrFocus = () => {
-      if (document.visibilityState === 'visible') {
-        void refreshHouses();
-      }
+      if (document.visibilityState !== 'visible') return;
+      if (inFlightRef.current) return;
+      if (Date.now() - lastFetchAtRef.current < FOCUS_REFRESH_THROTTLE_MS) return;
+      void refreshHouses();
     };
 
     window.addEventListener('focus', handleVisibilityOrFocus);

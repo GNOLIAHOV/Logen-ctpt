@@ -10,7 +10,7 @@ import {
   Search,
   Check,
 } from 'lucide-react';
-import axiosClient from '../api/axiosClient';
+import axiosClient, { clearApiCache } from '../api/axiosClient';
 
 export type BookingStatus =
   | 'PENDING'
@@ -236,7 +236,10 @@ export default function Bookings() {
 
         <button
           type="button"
-          onClick={() => void fetchBookings()}
+          onClick={() => {
+            clearApiCache();
+            void fetchBookings();
+          }}
           disabled={loading}
           className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold transition-colors self-start sm:self-auto cursor-pointer whitespace-nowrap disabled:opacity-50"
         >
