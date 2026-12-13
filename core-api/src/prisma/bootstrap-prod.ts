@@ -2,9 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import 'dotenv/config';
-import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '../generated/prisma/client.js';
+import { createPgAdapter } from './pg-adapter.js';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -15,7 +15,7 @@ async function main(): Promise<void> {
   }
 
   const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: databaseUrl }),
+    adapter: createPgAdapter(databaseUrl),
   });
 
   let needInitialSeed = false;
@@ -24,7 +24,7 @@ async function main(): Promise<void> {
     const adminCount = await prisma.admin.count();
     if (adminCount === 0) {
       const email = (
-        process.env.ADMIN_EMAIL?.trim() || 'admin@drland.vn'
+        process.env.ADMIN_EMAIL?.trim() || 'admin@logen.vn'
       ).toLowerCase();
       const password = process.env.ADMIN_PASSWORD?.trim();
       if (!password || password.length < 8) {

@@ -7,7 +7,6 @@
  * Chạy bằng: npx tsx src/prisma/seed-multi-house.ts
  */
 import 'dotenv/config';
-import { PrismaPg } from '@prisma/adapter-pg';
 import {
   BillingStatus,
   BookingStatus,
@@ -15,6 +14,7 @@ import {
   PropertyStatus,
   PropertyType,
 } from '../generated/prisma/client.js';
+import { createPgAdapter } from './pg-adapter.js';
 
 function requireEnv(name: string): string {
   const value = process.env[name]?.trim();
@@ -178,7 +178,7 @@ async function upsertBilling(
 
 async function main(): Promise<void> {
   const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: requireEnv('DATABASE_URL') }),
+    adapter: createPgAdapter(requireEnv('DATABASE_URL')),
   });
 
   try {

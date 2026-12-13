@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: logen-ctpt-api
+    runtime: docker
+    region: singapore
+    plan: free
+    rootDir: core-api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /settings/public
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DISABLE_SWAGGER
+        value: "true"
+      - key: CORS_ORIGINS
+        value: https://logen-phongtro.vercel.app,https://logen-phongtro-admin.vercel.app
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: ADMIN_NOTIFY_EMAIL
+        sync: false
+
+  - type: web
+    name: logen-ctpt-ai
+    runtime: docker
+    region: singapore
+    plan: free
+    rootDir: ai-booking-agent
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: CORE_API_URL
+        value: https://logen-ctpt-api.onrender.com
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: ENABLE_DOCS
+        value: "false"
+      - key: CORS_ORIGINS
+        value: https://logen-phongtro.vercel.app,https://logen-phongtro-admin.vercel.app
+      - key: GEMINI_API_KEY
+        sync: false

@@ -168,7 +168,7 @@ model BookingRequest {
 
 model SystemSetting {
   id            String   @id @default("default")
-  brandName     String   @default("DRLAND") @map("brand_name")
+  brandName     String   @default("Logen Development") @map("brand_name")
   hotline       String   @default("0943.257.089")
   zaloPhone     String   @default("0943257089") @map("zalo_phone")
   viewingHours  String   @default("08:00 - 20:30 (Mỗi ngày)") @map("viewing_hours")

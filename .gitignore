@@ -34,7 +34,9 @@ backups/
 tools/
 *.tsbuildinfo
 
-# Local agent skills & Word documents / lock files
+# Local agent skills, Vercel metadata & Word documents / lock files
 .agents/
+.vercel/
+**/.vercel/
 docs/*.docx
 ~$*

@@ -6,9 +6,9 @@
  * instead of failing on the unique constraint.
  */
 import 'dotenv/config';
-import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '../generated/prisma/client.js';
+import { createPgAdapter } from './pg-adapter.js';
 
 const BCRYPT_ROUNDS = 10;
 
@@ -30,7 +30,7 @@ async function main(): Promise<void> {
   }
 
   const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: requireEnv('DATABASE_URL') }),
+    adapter: createPgAdapter(requireEnv('DATABASE_URL')),
   });
 
   try {
