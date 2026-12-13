@@ -13,7 +13,12 @@ class CoreApiClient:
     """
 
     def __init__(self, base_url: Optional[str] = None, timeout: int = 10) -> None:
-        raw_url = base_url or os.getenv("CORE_API_BASE_URL", "http://localhost:3001")
+        raw_url = (
+            base_url
+            or os.getenv("CORE_API_BASE_URL")
+            or os.getenv("CORE_API_URL")
+            or "http://localhost:3001"
+        )
         self.base_url = raw_url.rstrip("/")
         self.timeout = timeout
 
