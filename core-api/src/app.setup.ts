@@ -13,9 +13,6 @@ const DEFAULT_ALLOWED_ORIGINS = [
   'https://logen-phongtro.vercel.app',
   'https://logen-phongtro-admin.vercel.app',
   'https://logen-ctpt-api.onrender.com',
-  'https://client-chat-ui-production.up.railway.app',
-  'https://admin-dashboard-production-df3d6636.up.railway.app',
-  'https://core-api-production-c5118cb8.up.railway.app',
 ];
 
 function getAllowedOrigins(): Set<string> {
@@ -33,8 +30,8 @@ export function configureApp(app: INestApplication): INestApplication {
     expressApp.disable('x-powered-by');
   }
   if (typeof expressApp.set === 'function') {
-    // Railway Metal Edge routes across multiple edge/regional proxy hops (e.g., sin1 -> iad),
-    // so trusting the full proxy chain resolves the real client IP from X-Forwarded-For.
+    // Render/reverse-proxy routes across edge hops,
+    // so trusting the proxy chain resolves the real client IP from X-Forwarded-For.
     expressApp.set('trust proxy', true);
   }
 

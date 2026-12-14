@@ -39,8 +39,6 @@ _DEFAULT_CORS_ORIGINS = [
     "http://127.0.0.1:5173",
     "https://logen-phongtro.vercel.app",
     "https://logen-phongtro-admin.vercel.app",
-    "https://client-chat-ui-production.up.railway.app",
-    "https://admin-dashboard-production-df3d6636.up.railway.app",
 ]
 
 

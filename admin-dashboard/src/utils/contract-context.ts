@@ -227,7 +227,7 @@ export function resolveContractContext(
   property: ContractPropertyInput,
   settings: ContractSystemSettings = {},
 ): ResolvedContractContext {
-  const brand = settings.brandName?.trim() || 'DRLAND';
+  const brand = settings.brandName?.trim() || 'Logen Development';
   const hotline = settings.hotline?.trim() || '0943.257.089';
   const bankName = settings.bankName?.trim() || 'Ví điện tử ZaloPay';
   const accountNumber = settings.accountNumber?.trim() || '0943257089';

@@ -385,7 +385,7 @@ export function buildRentalContractDocx(
   return new Document({
     creator: `Hệ thống ${ctx.brand}`,
     title: `${ctx.contractTitle} - ${ctx.code}`,
-    description: `Hợp đồng thuê ${ctx.code} tạo tự động từ hồ sơ phòng DRLAND`,
+    description: `Hợp đồng thuê ${ctx.code} tạo tự động từ hồ sơ phòng Logen`,
     sections: [
       {
         properties: {

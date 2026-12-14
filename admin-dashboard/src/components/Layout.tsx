@@ -604,7 +604,7 @@ export default function Layout() {
                       onChange={(e) =>
                         setContactForm({ ...contactForm, brandName: e.target.value })
                       }
-                      placeholder="VD: DRLAND"
+                      placeholder="VD: Logen Development"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-stone-50 focus:bg-white focus:outline-none focus:border-emerald-600 font-semibold"
                     />
                   </div>
@@ -719,7 +719,7 @@ export default function Layout() {
                       maxLength={100}
                       value={fullNameInput}
                       onChange={(e) => setFullNameInput(e.target.value)}
-                      placeholder="VD: Quản lý DRLAND"
+                      placeholder="VD: Quản lý Logen"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm bg-stone-50 focus:bg-white focus:outline-none focus:border-emerald-600 font-medium"
                     />
                   </div>

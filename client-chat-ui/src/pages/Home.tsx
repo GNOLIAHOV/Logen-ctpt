@@ -884,7 +884,7 @@ export default function Home() {
         )}
       </section>
 
-      {/* 3. TIỆN ÍCH TÒA NHÀ DRLAND */}
+      {/* 3. TIỆN ÍCH TÒA NHÀ LOGEN */}
       <section id="amenities" className="scroll-mt-24 pt-6 border-t border-stone-200">
         <div className="max-w-2xl space-y-1.5 mb-8">
           <h2 className="text-2xl sm:text-3xl font-bold text-stone-900">

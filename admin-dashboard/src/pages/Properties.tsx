@@ -3713,7 +3713,7 @@ export default function Properties() {
         (() => {
           const enrichedContract = toContractProperty(contractProperty);
           const isCommercial = contractProperty.type === 'COMMERCIAL_SPACE';
-          const brand = contractSettings.brandName?.trim() || 'DRLAND';
+          const brand = contractSettings.brandName?.trim() || 'Logen Development';
           const hotline = contractSettings.hotline?.trim() || '0943.257.089';
           const bankName = contractSettings.bankName?.trim() || 'Ví điện tử ZaloPay';
           const accountNumber = contractSettings.accountNumber?.trim() || '0943257089';

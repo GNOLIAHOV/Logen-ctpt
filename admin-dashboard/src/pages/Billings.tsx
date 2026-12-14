@@ -82,7 +82,7 @@ const normalizeTransferPrefix = (brandName: string): string => {
     .replace(/\s+/g, ' ')
     .trim()
     .toUpperCase();
-  return (cleaned || 'DRLAND').slice(0, 24).trim();
+  return (cleaned || 'LOGEN').slice(0, 24).trim();
 };
 
 const buildTransferMemo = (item: BillingItem, brandName: string): string => {
@@ -97,7 +97,7 @@ const buildFileBrandSlug = (brandName: string): string => {
     .replace(/đ/gi, 'd')
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
-  return slug || 'DRLAND';
+  return slug || 'LOGEN';
 };
 
 const getVietQrUrl = (
