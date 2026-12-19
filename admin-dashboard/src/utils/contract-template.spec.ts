@@ -85,7 +85,7 @@ test('calculateLeaseMonths tính đúng số tháng thuê từ ngày bắt đầ
   assert.equal(calculateLeaseMonths(null, '2026-09-01'), null);
 });
 
-test('buildRentalContractHtml xuất đủ 7 điều khoản, căn cứ pháp lý, tiền bằng chữ và chỉ số điện nước bàn giao', () => {
+test('buildRentalContractHtml xuất đủ 5 điều khoản theo mẫu Công ty TNHH Logen Development', () => {
   const html = buildRentalContractHtml(
     {
       code: 'P101',
@@ -101,6 +101,7 @@ test('buildRentalContractHtml xuất đủ 7 điều khoản, căn cứ pháp l�
       leaseStartDate: '2026-01-01',
       leaseEndDate: '2026-12-31',
       tenantName: 'Nguyễn Văn An',
+      tenantBirthYear: '1999',
       tenantPhone: '0909123456',
       tenantCitizenId: '079099001234',
       tenantCount: 2,
@@ -120,24 +121,29 @@ test('buildRentalContractHtml xuất đủ 7 điều khoản, căn cứ pháp l�
   );
 
   assert.match(html, /HỢP ĐỒNG THUÊ PHÒNG TRỌ/);
-  assert.match(html, /Bộ luật Dân sự số 91\/2015\/QH13/);
-  assert.match(html, /Luật Nhà ở số 27\/2023\/QH15/);
+  assert.match(html, /CÔNG TY TNHH LOGEN DEVELOPMENT/);
+  assert.match(html, /0319349532/);
+  assert.match(html, /LÊ HỒNG DƯƠNG/);
+  assert.match(html, /Năm sinh:/);
+  assert.match(html, /1999/);
   assert.match(html, /Ngày cấp:/);
-  assert.match(html, /Địa chỉ thường trú:/);
+  assert.match(html, /QLHC &amp; TTXH|QLHC & TTXH/);
+  assert.match(html, /Thường trú:/);
   assert.match(html, /1\.240 kWh/);
   assert.match(html, /85 m³/);
   assert.match(html, /12 tháng/);
   assert.match(html, /Bốn triệu hai trăm nghìn đồng chẵn/);
 
-  for (let i = 1; i <= 7; i += 1) {
-    assert.ok(html.includes(`Điều ${i}.`), `Thiếu Điều ${i}`);
+  for (let i = 1; i <= 5; i += 1) {
+    assert.ok(html.includes(`Điều ${i}:`), `Thiếu Điều ${i}`);
   }
+  assert.equal(html.includes('Điều 6'), false);
+  assert.equal(html.includes('Điều 7'), false);
 
-  assert.match(html, /30 ngày/);
-  assert.match(html, /07 ngày/);
-  assert.match(html, /100% tiền đặt cọc/);
-  assert.match(html, /Đại diện Bên A/);
-  assert.match(html, /Bên B \(Bên thuê\)/);
+  assert.match(html, /tiền thế chân/);
+  assert.match(html, /15 ngày/);
+  assert.match(html, /BÊN B/);
+  assert.match(html, /BÊN A/);
   assert.equal(html.includes('—'), false);
 });
 
@@ -159,6 +165,7 @@ test('buildRentalContractHtml hỗ trợ mặt bằng kinh doanh, fallback chỉ
   });
 
   assert.match(html, /HỢP ĐỒNG THUÊ MẶT BẰNG KINH DOANH/);
+  assert.match(html, /BÊN THUÊ MẶT BẰNG/);
   assert.match(html, /kinh doanh hợp pháp/);
   assert.match(html, /\.\.\.\.\.\.\.\. kWh/);
   assert.match(html, /\.\.\.\.\.\.\.\. m³/);
@@ -168,7 +175,7 @@ test('buildRentalContractHtml hỗ trợ mặt bằng kinh doanh, fallback chỉ
   assert.match(html, /&lt;img onerror=alert\(1\)&gt;/);
 });
 
-test('buildRentalContractDocxBuffer tạo file Word .docx OpenXML thật chuẩn A4, đủ 7 điều khoản và bảng chữ ký', async () => {
+test('buildRentalContractDocxBuffer tạo file Word .docx OpenXML thật chuẩn A4, đủ 5 điều khoản theo mẫu công ty', async () => {
   const bytes = await buildRentalContractDocxBuffer({
     code: 'P101',
     name: 'Phòng Ban Công Lầu 1',
@@ -204,15 +211,19 @@ test('buildRentalContractDocxBuffer tạo file Word .docx OpenXML thật chuẩn
   assert.match(documentXml, /w:pgSz[^/]*w:w="1190\d"[^/]*w:h="1683\d"/);
   assert.match(documentXml, /w:cantSplit/);
 
-  // Kiểm tra đủ nội dung hợp đồng tiếng Việt
+  // Kiểm tra đủ nội dung hợp đồng 5 điều khoản của Công ty TNHH Logen Development
   assert.match(documentXml, /HỢP ĐỒNG THUÊ PHÒNG TRỌ/);
-  assert.match(documentXml, /Bộ luật Dân sự số 91\/2015\/QH13/);
+  assert.match(documentXml, /CÔNG TY TNHH LOGEN DEVELOPMENT/);
+  assert.match(documentXml, /0319349532/);
   assert.match(documentXml, /265 kWh/);
   assert.match(documentXml, /70 m³/);
   assert.match(documentXml, /Bốn triệu hai trăm nghìn đồng chẵn/);
-  for (let i = 1; i <= 7; i += 1) {
-    assert.ok(documentXml.includes(`Điều ${i}.`), `Thiếu Điều ${i} trong word/document.xml`);
+  assert.match(documentXml, /15 ngày/);
+  for (let i = 1; i <= 5; i += 1) {
+    assert.ok(documentXml.includes(`Điều ${i}:`), `Thiếu Điều ${i} trong word/document.xml`);
   }
-  assert.match(documentXml, /ĐẠI DIỆN BÊN A/);
-  assert.match(documentXml, /BÊN B \(BÊN THUÊ\)/);
+  assert.equal(documentXml.includes('Điều 6'), false);
+  assert.equal(documentXml.includes('Điều 7'), false);
+  assert.match(documentXml, /BÊN B/);
+  assert.match(documentXml, /BÊN A/);
 });

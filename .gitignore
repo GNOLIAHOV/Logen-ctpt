@@ -39,4 +39,6 @@ tools/
 .vercel/
 **/.vercel/
 docs/*.docx
+docs/*.pdf
+docs/TTDN/
 ~$*

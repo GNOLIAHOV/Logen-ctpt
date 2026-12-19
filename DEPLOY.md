@@ -6,11 +6,11 @@ Hệ thống **Logen Development (CTPT)** được cấu hình để vận hành
 
 ## 1. Kiến Trúc Cloud Mới: Vercel + Supabase + Render
 
-- **Database (Supabase PostgreSQL — Singapore `ap-southeast-1`):** project `logen-ctpt` (6 bảng có bật RLS).
+- **Database (Supabase PostgreSQL, Singapore `ap-southeast-1`):** project `logen-ctpt` (6 bảng có bật RLS).
 - **Trang Khách Thuê (Vercel):** `https://logen-phongtro.vercel.app` (`client-chat-ui`)
 - **Trang Quản Trị (Vercel):** `https://logen-phongtro-admin.vercel.app` (`admin-dashboard`)
-- **Backend Core API (Render Docker — Singapore):** `https://logen-ctpt-api.onrender.com` (`core-api`)
-- **Backend AI Chatbot (Render Docker — Singapore):** `https://logen-ctpt-ai.onrender.com` (`ai-booking-agent`)
+- **Backend Core API (Render Docker, Singapore):** `https://logen-ctpt-api.onrender.com` (`core-api`)
+- **Backend AI Chatbot (Render Docker, Singapore):** `https://logen-ctpt-ai.onrender.com` (`ai-booking-agent`)
 
 ### A. Triển khai 2 Backend lên Render bằng Blueprint (`render.yaml`)
 
@@ -75,4 +75,4 @@ docker exec -i core-api-postgres psql -U postgres -d core_api < backups/core_api
 1. Đăng nhập Trang Quản Trị (`/login`) và đổi mật khẩu cá nhân trong mục **Tài khoản & cài đặt -> Đổi mật khẩu**.
 2. Kiểm tra tab **Thông tin liên hệ** trong **Tài khoản & cài đặt**: cập nhật Tên thương hiệu, Hotline, Số Zalo nhận tin và Khung giờ xem phòng (tự đồng bộ toàn bộ Website & AI).
 3. Vào **Tài khoản & cài đặt -> Tài khoản nhận tiền**: điền Ngân hàng / ZaloPay, Số tài khoản và Tên chủ tài khoản để sinh mã QR thu tiền phòng chính xác.
-4. Khi có khách thuê mới hoặc gia hạn, bấm nút **Hợp đồng** tại **Quản lý nhà & phòng thuê** để xem trước bản **7 điều khoản**, tải file Word (`.docx`) hoặc in PDF.
+4. Khi có khách thuê mới hoặc gia hạn, bấm nút **Hợp đồng** tại **Quản lý nhà & phòng thuê** để xem trước bản **5 điều khoản**, tải tệp Word (`.docx`) hoặc in PDF.

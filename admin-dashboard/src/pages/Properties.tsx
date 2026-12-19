@@ -36,12 +36,11 @@ import axios from 'axios';
 import axiosClient, { clearApiCache } from '../api/axiosClient';
 import ModalPortal from '../components/ModalPortal';
 import {
-  calculateLeaseMonths,
   downloadRentalContractDoc,
   formatContractCurrency,
-  formatContractDate,
   numberToVietnameseWords,
   printRentalContract,
+  resolveContractContext,
   type ContractPropertyInput,
   type ContractSystemSettings,
 } from '../utils/contract-template';
@@ -58,8 +57,6 @@ interface BillingSummaryItem {
   electricity?: { newIndex?: number } | null;
   water?: { newIndex?: number } | null;
 }
-
-const CURRENT_CONTRACT_YEAR = new Date().getFullYear();
 
 function formatCurrentAuditTimestamp(): string {
   const now = new Date();
@@ -3712,38 +3709,14 @@ export default function Properties() {
       {contractProperty &&
         (() => {
           const enrichedContract = toContractProperty(contractProperty);
-          const isCommercial = contractProperty.type === 'COMMERCIAL_SPACE';
-          const brand = contractSettings.brandName?.trim() || 'Logen Development';
-          const hotline = contractSettings.hotline?.trim() || '0943.257.089';
-          const bankName = contractSettings.bankName?.trim() || 'Ví điện tử ZaloPay';
-          const accountNumber = contractSettings.accountNumber?.trim() || '0943257089';
-          const accountName = contractSettings.accountName?.trim() || 'VO HAI LONG';
-          const houseName = contractProperty.house?.name?.trim() || brand;
-          const fullAddress =
-            contractProperty.address?.trim() ||
-            contractProperty.house?.address?.trim() ||
-            'TP. Hồ Chí Minh';
-          const rentVal = Number(contractProperty.monthlyRent ?? 0);
-          const depositVal = Number(
-            contractProperty.depositPaid ??
-              contractProperty.deposit ??
-              contractProperty.monthlyRent ??
-              0,
-          );
-          const leaseMonths = calculateLeaseMonths(
-            contractProperty.leaseStartDate,
-            contractProperty.leaseEndDate,
-          );
-          const elecIdxLabel =
-            typeof enrichedContract.initialElectricityIndex === 'number' &&
-            Number.isFinite(enrichedContract.initialElectricityIndex)
-              ? `${new Intl.NumberFormat('vi-VN').format(enrichedContract.initialElectricityIndex)} kWh`
-              : '........ kWh';
-          const waterIdxLabel =
-            typeof enrichedContract.initialWaterIndex === 'number' &&
-            Number.isFinite(enrichedContract.initialWaterIndex)
-              ? `${new Intl.NumberFormat('vi-VN').format(enrichedContract.initialWaterIndex)} m³`
-              : '........ m³';
+          const ctx = resolveContractContext(enrichedContract, contractSettings);
+          const serviceFeeLabel =
+            ctx.serviceFeeValue > 0
+              ? `${formatContractCurrency(ctx.serviceFeeValue)} / tháng`
+              : 'Miễn phí';
+          const durationMonthsText = ctx.leaseMonths ? `${ctx.leaseMonths} tháng` : '...... tháng';
+          const hasEndDate =
+            ctx.leaseEndDateLabel && ctx.leaseEndDateLabel !== '..../..../20....';
 
           return (
             <ModalPortal>
@@ -3760,9 +3733,9 @@ export default function Properties() {
                     <h3 className="text-base sm:text-lg font-bold text-stone-900 flex items-center gap-2">
                       <FileText className="w-5 h-5 text-emerald-700 shrink-0" />
                       <span>
-                        {isCommercial
-                          ? `Hợp đồng thuê mặt bằng ${contractProperty.code}`
-                          : `Hợp đồng thuê phòng ${contractProperty.code}`}
+                        {ctx.isCommercial
+                          ? `Hợp đồng thuê mặt bằng ${ctx.code}`
+                          : `Hợp đồng thuê phòng ${ctx.code}`}
                       </span>
                     </h3>
                     <p className="text-xs text-stone-500 mt-0.5">
@@ -3780,234 +3753,187 @@ export default function Properties() {
                 </div>
 
                 <div className="p-4 sm:p-6 overflow-y-auto flex-1 bg-stone-100/80">
-                  <div className="bg-white border border-stone-200 rounded-lg p-5 sm:p-8 space-y-4 text-xs sm:text-sm text-stone-800 leading-relaxed max-w-2xl mx-auto shadow-xs font-sans">
-                    <div className="text-center space-y-1">
-                      <p className="text-sm sm:text-base font-bold text-stone-900">
-                        Cộng Hòa Xã Hội Chủ Nghĩa Việt Nam
+                  <div className="bg-white border border-stone-200 rounded-lg p-5 sm:p-8 space-y-4 text-xs sm:text-sm text-stone-900 leading-relaxed max-w-2xl mx-auto shadow-xs font-sans">
+                    <div className="text-center space-y-0.5">
+                      <p className="text-sm sm:text-base font-bold">
+                        CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
                       </p>
-                      <p className="font-semibold underline text-stone-800">
-                        Độc lập - Tự do - Hạnh phúc
-                      </p>
-                      <h4 className="text-base sm:text-lg font-bold text-stone-900 pt-3">
-                        {isCommercial
-                          ? 'HỢP ĐỒNG THUÊ MẶT BẰNG KINH DOANH'
-                          : 'HỢP ĐỒNG THUÊ PHÒNG TRỌ'}
+                      <p className="font-bold">Độc lập - Tự do - Hạnh phúc</p>
+                      <p className="text-xs text-stone-600">---oOo---</p>
+                      <h4 className="text-base sm:text-lg font-bold pt-3">
+                        {ctx.contractTitle}
                       </h4>
                       <p className="text-xs italic text-stone-500 tabular-nums">
-                        Số: {contractProperty.code}/{CURRENT_CONTRACT_YEAR}/HĐT-{brand.toUpperCase()}
+                        Số: {ctx.contractNo}
                       </p>
                     </div>
 
-                    <div className="border-l-2 border-stone-300 pl-3 text-xs italic text-stone-600 space-y-0.5">
-                      <p>Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24/11/2015;</p>
-                      <p>Căn cứ Luật Nhà ở số 27/2023/QH15 và các văn bản hướng dẫn thi hành;</p>
-                      <p>Căn cứ vào nhu cầu và thỏa thuận tự nguyện giữa hai bên.</p>
-                    </div>
-
-                    <div className="space-y-1.5 pt-2 border-t border-stone-200 bg-stone-50/80 rounded-lg p-3">
-                      <p className="text-sm font-bold text-stone-900">
-                        Bên cho thuê (Bên A): Hệ thống {brand}
+                    <div className="space-y-1 pt-2 border-t border-stone-200">
+                      <p className="font-bold uppercase">BÊN A: BÊN CHO THUÊ</p>
+                      <p className="font-bold">{ctx.companyLegalName}</p>
+                      <p>
+                        Mã số thuế: <strong>{ctx.companyTaxCode}</strong> cấp ngày{' '}
+                        {ctx.companyTaxIssueDate} tại {ctx.companyTaxIssuePlace}.
+                      </p>
+                      <p>Địa chỉ: {ctx.landlordAddress}.</p>
+                      <p>
+                        Do Ông: <strong>{ctx.landlordRepresentative}</strong>
                       </p>
                       <p>
-                        Đơn vị quản lý: <strong>{houseName}</strong>, Hotline:{' '}
-                        <strong className="tabular-nums">{hotline}</strong>
+                        CCCD số: <strong>{ctx.landlordCitizenId}</strong>
                       </p>
-                      <p>Địa chỉ cơ sở: {fullAddress}</p>
+                      <p>Chức vụ: {ctx.landlordRole}</p>
+                      <p>Là người ký hợp đồng.</p>
+                    </div>
+
+                    <div className="space-y-1 pt-2 border-t border-stone-200">
+                      <p className="font-bold uppercase">
+                        BÊN B: {ctx.isCommercial ? 'BÊN THUÊ MẶT BẰNG' : 'BÊN THUÊ PHÒNG'}
+                      </p>
+                      <p>
+                        Họ và tên: <strong>{ctx.tenantName}</strong>
+                      </p>
+                      <p>
+                        Năm sinh: <strong>{ctx.tenantBirthYear}</strong>
+                      </p>
                       <p className="tabular-nums">
-                        Tài khoản thanh toán: <strong>{accountName}</strong>, STK{' '}
-                        <strong>{accountNumber}</strong> ({bankName})
+                        CCCD: <strong>{ctx.tenantCccd}</strong> | Ngày cấp:{' '}
+                        <strong>{ctx.tenantCccdDate}</strong> | Nơi cấp:{' '}
+                        <strong>{ctx.tenantCccdPlace}</strong>
                       </p>
+                      <p>
+                        Thường trú: <strong>{ctx.tenantPermanentAddress}</strong>
+                      </p>
+                      <p className="tabular-nums">
+                        Số điện thoại: <strong>{ctx.tenantPhone}</strong>
+                      </p>
+                      <p>Là người ký hợp đồng.</p>
                     </div>
 
-                    <div className="space-y-1.5 border border-stone-200 bg-stone-50/80 rounded-lg p-3">
-                      <p className="text-sm font-bold text-stone-900">Bên thuê (Bên B):</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 tabular-nums">
-                        <div>
-                          Họ và tên: <strong>{contractProperty.tenantName || 'Chưa cập nhật'}</strong>
-                        </div>
-                        <div>
-                          Số điện thoại: <strong>{contractProperty.tenantPhone || 'Chưa cập nhật'}</strong>
-                        </div>
-                        <div>
-                          Số CCCD / CMND: <strong>{contractProperty.tenantCitizenId || 'Chưa cập nhật'}</strong>
-                        </div>
-                        <div>
-                          Ngày cấp: <span className="inline-block w-20 border-b border-dotted border-stone-400" />, Nơi cấp:{' '}
-                          <span className="inline-block w-28 border-b border-dotted border-stone-400" />
-                        </div>
-                        <div className="sm:col-span-2">
-                          Địa chỉ thường trú: <span className="inline-block w-64 max-w-full border-b border-dotted border-stone-400" />
-                        </div>
-                        <div className="sm:col-span-2">
-                          Số người &amp; xe: {contractProperty.tenantCount ?? 1} người ở,{' '}
-                          {contractProperty.vehicleCount ?? 0} xe máy
-                        </div>
-                      </div>
-                    </div>
+                    <p className="pt-1">Hai bên cùng thỏa thuận và đồng ý với nội dung sau:</p>
 
-                    <div className="space-y-3 pt-1 tabular-nums">
-                      <div>
-                        <p className="font-bold text-stone-900">
-                          Điều 1. Đối tượng cho thuê và Hiện trạng bàn giao
+                    <div className="space-y-3 tabular-nums text-justify">
+                      <div className="space-y-1">
+                        <p className="font-bold">Điều 1:</p>
+                        <p>
+                          Bên A đồng ý cho Bên B thuê một {ctx.unitNoun} số{' '}
+                          <strong>{ctx.code}</strong> ({ctx.name}, diện tích{' '}
+                          <strong>{ctx.areaLabel}</strong>) thuộc tòa nhà{' '}
+                          <strong>{ctx.houseName}</strong>, địa chỉ{' '}
+                          <strong>{ctx.fullAddress}</strong>.
                         </p>
-                        <ul className="list-disc pl-5 space-y-1 mt-1">
-                          <li>
-                            Bên A cho Bên B thuê {isCommercial ? 'mặt bằng kinh doanh' : 'phòng trọ'}{' '}
-                            <strong>
-                              {contractProperty.code} ({contractProperty.name})
-                            </strong>{' '}
-                            thuộc tòa nhà <strong>{houseName}</strong> ({fullAddress}), diện tích{' '}
-                            <strong>{contractProperty.area} m²</strong>.
-                          </li>
-                          <li>
-                            Mục đích thuê:{' '}
-                            {isCommercial
-                              ? 'kinh doanh hợp pháp theo đúng quy định pháp luật và nội quy tòa nhà.'
-                              : 'để ở sinh hoạt hợp pháp, không sử dụng cho hoạt động trái pháp luật.'}
-                          </li>
-                          <li>
-                            Chỉ số bàn giao đầu kỳ: Điện <strong>{elecIdxLabel}</strong>, Nước{' '}
-                            <strong>{waterIdxLabel}</strong>; trang thiết bị và khóa cửa hoạt động bình thường.
-                          </li>
-                        </ul>
-                      </div>
-
-                      <div>
-                        <p className="font-bold text-stone-900">Điều 2. Thời hạn thuê</p>
-                        <ul className="list-disc pl-5 space-y-1 mt-1">
-                          <li>
-                            Thời hạn:{' '}
-                            <strong>
-                              {leaseMonths ? `${leaseMonths} tháng (` : ''}
-                              từ ngày {formatContractDate(contractProperty.leaseStartDate)} đến hết ngày{' '}
-                              {formatContractDate(contractProperty.leaseEndDate)}
-                              {leaseMonths ? ')' : ''}
-                            </strong>
-                            .
-                          </li>
-                          <li>
-                            Gia hạn: Hai bên trao đổi trước khi hết hạn hợp đồng ít nhất 30 ngày để ký phụ lục tiếp tục hoặc thanh lý bàn giao.
-                          </li>
-                        </ul>
-                      </div>
-
-                      <div>
-                        <p className="font-bold text-stone-900">
-                          Điều 3. Giá thuê, Tiền đặt cọc và Thanh toán
+                        <p>
+                          Thời hạn thuê là <strong>{durationMonthsText}</strong> kể từ ngày{' '}
+                          <strong>{ctx.leaseStartDateLabel}</strong>
+                          {hasEndDate ? ` đến hết ngày ${ctx.leaseEndDateLabel}` : ''}.
                         </p>
-                        <ul className="list-disc pl-5 space-y-1 mt-1">
-                          <li>
-                            Giá thuê hàng tháng:{' '}
-                            <strong>{formatContractCurrency(rentVal)} / tháng</strong>{' '}
-                            <span className="italic text-stone-600">
-                              (Bằng chữ: {numberToVietnameseWords(rentVal)})
-                            </span>
-                            . Không tăng giá trong suốt thời hạn hợp đồng.
-                          </li>
-                          <li>
-                            Tiền đặt cọc bảo đảm:{' '}
-                            <strong>{formatContractCurrency(depositVal)}</strong>{' '}
-                            <span className="italic text-stone-600">
-                              (Bằng chữ: {numberToVietnameseWords(depositVal)})
-                            </span>
-                            . Không tự ý cấn trừ vào tiền thuê tháng cuối nếu chưa có sự đồng ý của Bên A.
-                          </li>
-                          <li>
-                            Đơn giá điện: <strong>{formatContractCurrency(contractProperty.electricityRate)} / kWh</strong>, đơn giá nước:{' '}
-                            <strong>{formatContractCurrency(contractProperty.waterRate)} / m³</strong>, phí dịch vụ:{' '}
-                            <strong>
-                              {Number(contractProperty.serviceFee ?? 0) > 0
-                                ? `${formatContractCurrency(contractProperty.serviceFee)} / tháng`
-                                : 'Miễn phí'}
-                            </strong>
-                            .
-                          </li>
-                          <li>
-                            Kỳ hạn thanh toán: Từ <strong>ngày 01 đến ngày 05 hàng tháng</strong> qua chuyển khoản hoặc tiền mặt có biên nhận.
-                          </li>
-                        </ul>
-                      </div>
-
-                      <div>
-                        <p className="font-bold text-stone-900">
-                          Điều 4. Quyền và Nghĩa vụ của Bên A
+                        <p>
+                          Đơn giá điện: <strong>{formatContractCurrency(ctx.elecRate)} / kWh</strong>; đơn
+                          giá nước: <strong>{formatContractCurrency(ctx.waterRate)} / m³</strong>; phí dịch
+                          vụ: <strong>{serviceFeeLabel}</strong>. Chỉ số bàn giao ban đầu: Điện{' '}
+                          <strong>{ctx.initialElecText}</strong>, Nước{' '}
+                          <strong>{ctx.initialWaterText}</strong>.
                         </p>
-                        <ul className="list-disc pl-5 space-y-1 mt-1">
-                          <li>
-                            Bàn giao đúng hiện trạng, đảm bảo quyền sử dụng ổn định và riêng tư cho Bên B; thông báo trước khi cần kiểm tra hoặc sửa chữa (trừ tình huống khẩn cấp).
-                          </li>
-                          <li>
-                            Giữ cố định giá thuê theo Điều 3, thông báo minh bạch chỉ số điện nước hàng tháng, hỗ trợ đăng ký tạm trú khi Bên B cung cấp đủ giấy tờ.
-                          </li>
-                          <li>
-                            Bảo trì kết cấu chính, hệ thống điện nước âm tường, PCCC chung và hoàn trả 100% tiền cọc khi thanh lý đúng hạn.
-                          </li>
-                        </ul>
                       </div>
 
-                      <div>
-                        <p className="font-bold text-stone-900">
-                          Điều 5. Quyền và Nghĩa vụ của Bên B
+                      <div className="space-y-1">
+                        <p className="font-bold">Điều 2:</p>
+                        <p>
+                          Giá tiền thuê là{' '}
+                          <strong>{formatContractCurrency(ctx.rentValue)}/tháng</strong>{' '}
+                          <span className="italic">
+                            (Bằng chữ: {numberToVietnameseWords(ctx.rentValue)})
+                          </span>
+                          .
                         </p>
-                        <ul className="list-disc pl-5 space-y-1 mt-1">
-                          <li>
-                            Thanh toán đúng hạn từ ngày 01 đến ngày 05 hàng tháng; cung cấp CCCD để khai báo tạm trú đầy đủ.
-                          </li>
-                          <li>
-                            Giữ gìn vệ sinh, trật tự sau 22:00 giờ; không sang nhượng/cho thuê lại khi chưa có sự đồng ý bằng văn bản của Bên A.
-                          </li>
-                          <li>
-                            Không tàng trữ chất cấm, chất cháy nổ; không tự ý đục phá kết cấu phòng và bồi thường nếu làm hư hỏng tài sản bàn giao do lỗi chủ quan.
-                          </li>
-                        </ul>
-                      </div>
-
-                      <div>
-                        <p className="font-bold text-stone-900">
-                          Điều 6. Chấm dứt hợp đồng, Hoàn trả cọc và Vi phạm
+                        <p>
+                          Tiền thuê phòng Bên B thanh toán cho Bên A{' '}
+                          <strong>{ctx.paymentWindowLabel} Tây hàng tháng</strong> qua tài khoản{' '}
+                          <strong>{ctx.accountName}</strong>, số tài khoản{' '}
+                          <strong>{ctx.accountNumber}</strong> ({ctx.bankName}).
                         </p>
-                        <ul className="list-disc pl-5 space-y-1 mt-1">
-                          <li>
-                            Bên muốn chấm dứt trước hạn phải báo trước tối thiểu <strong>30 ngày</strong> bằng văn bản/tin nhắn xác nhận.
-                          </li>
-                          <li>
-                            Bên B tự ý bỏ hợp đồng hoặc trả phòng không báo trước đủ 30 ngày sẽ mất toàn bộ tiền cọc; Bên A đơn phương chấm dứt trái thỏa thuận phải hoàn cọc và bồi thường tương đương tiền cọc.
-                          </li>
-                          <li>
-                            Khi kết thúc đúng hạn hoặc báo trước hợp lệ 30 ngày, Bên A kiểm tra hiện trạng, đối soát điện nước cuối kỳ và hoàn trả <strong>100% tiền đặt cọc</strong> trong vòng 03 ngày làm việc.
-                          </li>
-                          <li>
-                            Nếu Bên B chậm thanh toán quá <strong>07 ngày</strong> sau hạn cuối hàng tháng mà không có lý do được chấp thuận, Bên A có quyền chấm dứt hợp đồng, thu hồi phòng và cấn trừ công nợ vào tiền cọc.
-                          </li>
-                        </ul>
-                      </div>
-
-                      <div>
-                        <p className="font-bold text-stone-900">
-                          Điều 7. Điều khoản chung và Ghi chú bàn giao
+                        <p>
+                          Bên B đặt tiền thế chân trước{' '}
+                          <strong>{formatContractCurrency(ctx.depositValue)}</strong>{' '}
+                          <span className="italic">
+                            (Bằng chữ: {numberToVietnameseWords(ctx.depositValue)})
+                          </span>{' '}
+                          cho Bên A. Tiền thế chân sẽ được trả lại đầy đủ cho Bên thuê khi hết hợp đồng
+                          thuê và Bên thuê phải báo trước cho Bên cho thuê là{' '}
+                          <strong>{ctx.noticeDays} ngày</strong>, đồng thời thanh toán đầy đủ tiền
+                          điện, nước, phí dịch vụ và các khoản khác liên quan.
                         </p>
-                        <ul className="list-disc pl-5 space-y-1 mt-1">
-                          <li>
-                            Mọi sửa đổi, bổ sung phải lập thành phụ lục văn bản; tranh chấp ưu tiên thương lượng hòa giải trước khi nhờ Tòa án có thẩm quyền giải quyết.
-                          </li>
-                          <li>
-                            Hợp đồng lập thành 02 bản có giá trị pháp lý như nhau, mỗi bên giữ 01 bản và có hiệu lực kể từ ngày ký.
-                          </li>
-                          {contractProperty.rentalNotes && (
-                            <li className="text-stone-700 whitespace-pre-line">
-                              Thỏa thuận &amp; ghi chú bàn giao: <strong>{contractProperty.rentalNotes}</strong>
-                            </li>
-                          )}
-                        </ul>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-6 pt-5 mt-4 border-t border-stone-200 text-center">
+                      <div className="space-y-1">
+                        <p>
+                          <strong>Điều 3:</strong> Trách nhiệm Bên A.
+                        </p>
+                        <p>
+                          Giao {ctx.unitNoun}, trang thiết bị trong {ctx.unitNoun} và trong khu vực cho
+                          Bên B đúng ngày ký hợp đồng.
+                        </p>
+                        <p>
+                          Hướng dẫn Bên B chấp hành đúng các quy định của địa phương, hoàn tất mọi thủ tục
+                          giấy tờ đăng ký tạm trú cho Bên B.
+                        </p>
+                      </div>
+
+                      <div className="space-y-1">
+                        <p>
+                          <strong>Điều 4:</strong> Trách nhiệm Bên B.
+                        </p>
+                        <p>Trả tiền thuê hàng tháng theo hợp đồng.</p>
+                        <p>
+                          Sử dụng đúng mục đích {ctx.usagePurpose}, chịu mọi trách nhiệm về vệ sinh{' '}
+                          {ctx.unitNoun} và khu vực chung. Không gây ồn ào ảnh hưởng đến những người xung
+                          quanh trong khu nhà trọ.
+                        </p>
+                        <p>Đưa người lạ (không đăng ký) phải báo với quản lý để giải quyết.</p>
+                        <p>
+                          Không cất giấu, chứa chấp những đồ vật và chất cấm do pháp luật quy định trong{' '}
+                          {ctx.unitNoun} cũng như trong khu nhà trọ.
+                        </p>
+                        <p>
+                          Đồ đạc, trang thiết bị trong nhà phải có trách nhiệm bảo quản cẩn thận, không
+                          làm hư hỏng, mất mát.
+                        </p>
+                        <p>Chịu trách nhiệm đền bù thiệt hại về những gì do mình gây ra trong quá trình thuê.</p>
+                        <p>Tuân thủ tất cả mọi nội quy của khu nhà trọ.</p>
+                      </div>
+
+                      <div className="space-y-1">
+                        <p>
+                          <strong>Điều 5:</strong> Điều khoản chung.
+                        </p>
+                        <p>Bên A và Bên B thực hiện đúng các điều khoản ghi trong hợp đồng.</p>
+                        <p>
+                          Trường hợp có tranh chấp hoặc một bên vi phạm hợp đồng thì hai bên cùng nhau bàn
+                          bạc giải quyết, nếu không giải quyết được thì yêu cầu cơ quan có thẩm quyền giải
+                          quyết.
+                        </p>
+                        <p>
+                          Hợp đồng được lập thành <strong>02</strong> bản có giá trị ngang nhau, mỗi bên giữ{' '}
+                          <strong>01</strong> bản.
+                        </p>
+                        {ctx.rentalNotes && (
+                          <p className="whitespace-pre-line">
+                            Ghi chú bàn giao và thỏa thuận riêng: <strong>{ctx.rentalNotes}</strong>
+                          </p>
+                        )}
+                      </div>
+
+                      <p className="text-right italic pt-2">
+                        TP. Hồ Chí Minh, ngày {ctx.signDay} tháng {ctx.signMonth} năm {ctx.contractYear}
+                      </p>
+
+                      <div className="grid grid-cols-2 gap-6 pt-3 mt-2 border-t border-stone-200 text-center">
                         <div className="pb-8">
-                          <p className="font-bold text-stone-900">Đại diện Bên A (Bên cho thuê)</p>
+                          <p className="font-bold">BÊN B</p>
                           <p className="text-xs italic text-stone-500">(Ký và ghi rõ họ tên)</p>
                         </div>
                         <div className="pb-8">
-                          <p className="font-bold text-stone-900">Bên B (Bên thuê)</p>
+                          <p className="font-bold">BÊN A</p>
                           <p className="text-xs italic text-stone-500">(Ký và ghi rõ họ tên)</p>
                         </div>
                       </div>

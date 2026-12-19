@@ -4,8 +4,13 @@ export interface ContractSystemSettings {
   bankName?: string;
   accountNumber?: string;
   accountName?: string;
+  companyLegalName?: string;
+  companyTaxCode?: string;
+  companyTaxIssueDate?: string;
+  companyTaxIssuePlace?: string;
   landlordRepresentative?: string;
   landlordCitizenId?: string;
+  landlordRole?: string;
   landlordAddress?: string;
 }
 
@@ -25,6 +30,7 @@ export interface ContractPropertyInput {
   leaseStartDate?: string | null;
   leaseEndDate?: string | null;
   tenantName?: string | null;
+  tenantBirthYear?: string | null;
   tenantPhone?: string | null;
   tenantCitizenId?: string | null;
   tenantCitizenIdIssueDate?: string | null;
@@ -188,11 +194,16 @@ export interface ResolvedContractContext {
   bankName: string;
   accountNumber: string;
   accountName: string;
+  companyLegalName: string;
+  companyTaxCode: string;
+  companyTaxIssueDate: string;
+  companyTaxIssuePlace: string;
   houseName: string;
   fullAddress: string;
   landlordAddress: string;
   landlordRepresentative: string;
   landlordCitizenId: string;
+  landlordRole: string;
   isCommercial: boolean;
   contractTitle: string;
   unitNoun: string;
@@ -209,8 +220,14 @@ export interface ResolvedContractContext {
   elecRate: number;
   waterRate: number;
   serviceFeeValue: number;
+  leaseMonths: number | null;
+  leaseStartDateLabel: string;
+  leaseEndDateLabel: string;
   leasePeriodLabel: string;
+  paymentWindowLabel: string;
+  noticeDays: number;
   tenantName: string;
+  tenantBirthYear: string;
   tenantPhone: string;
   tenantCccd: string;
   tenantCccdDate: string;
@@ -232,10 +249,18 @@ export function resolveContractContext(
   const bankName = settings.bankName?.trim() || 'Ví điện tử ZaloPay';
   const accountNumber = settings.accountNumber?.trim() || '0943257089';
   const accountName = settings.accountName?.trim() || 'VO HAI LONG';
+  const companyLegalName =
+    settings.companyLegalName?.trim() || 'CÔNG TY TNHH LOGEN DEVELOPMENT';
+  const companyTaxCode = settings.companyTaxCode?.trim() || '0319349532';
+  const companyTaxIssueDate = settings.companyTaxIssueDate?.trim() || '09/01/2026';
+  const companyTaxIssuePlace =
+    settings.companyTaxIssuePlace?.trim() || 'Sở Tài Chính TP. Hồ Chí Minh';
   const houseName = property.house?.name?.trim() || brand;
   const fullAddress =
     property.address?.trim() || property.house?.address?.trim() || 'TP. Hồ Chí Minh';
-  const landlordAddress = settings.landlordAddress?.trim() || fullAddress;
+  const landlordAddress =
+    settings.landlordAddress?.trim() ||
+    '14B8 Ngô Tất Tố, Phường Thạnh Mỹ Tây, Thành phố Hồ Chí Minh';
 
   const isCommercial = property.type === 'COMMERCIAL_SPACE';
   const contractTitle = isCommercial
@@ -243,8 +268,8 @@ export function resolveContractContext(
     : 'HỢP ĐỒNG THUÊ PHÒNG TRỌ';
   const unitNoun = isCommercial ? 'mặt bằng kinh doanh' : 'phòng trọ';
   const usagePurpose = isCommercial
-    ? 'kinh doanh hợp pháp theo đúng quy định của pháp luật và nội quy tòa nhà'
-    : 'để ở sinh hoạt hợp pháp, không sử dụng làm kho chứa hàng cấm hoặc hoạt động trái pháp luật';
+    ? 'thuê mặt bằng kinh doanh hợp pháp theo quy định và nội quy khu nhà'
+    : 'thuê phòng ở sinh hoạt hợp pháp';
 
   const now = new Date();
   const contractYear = now.getFullYear();
@@ -273,11 +298,18 @@ export function resolveContractContext(
     bankName,
     accountNumber,
     accountName,
+    companyLegalName,
+    companyTaxCode,
+    companyTaxIssueDate,
+    companyTaxIssuePlace,
     houseName,
     fullAddress,
     landlordAddress,
-    landlordRepresentative: settings.landlordRepresentative?.trim() || '',
-    landlordCitizenId: settings.landlordCitizenId?.trim() || '',
+    landlordRepresentative: settings.landlordRepresentative?.trim() || 'LÊ HỒNG DƯƠNG',
+    landlordCitizenId: settings.landlordCitizenId?.trim() || '........................',
+    landlordRole:
+      settings.landlordRole?.trim() ||
+      'Giám Đốc - người đại diện theo pháp luật của Công ty.',
     isCommercial,
     contractTitle,
     unitNoun,
@@ -294,13 +326,19 @@ export function resolveContractContext(
     elecRate,
     waterRate,
     serviceFeeValue,
+    leaseMonths,
+    leaseStartDateLabel: startDateLabel,
+    leaseEndDateLabel: endDateLabel,
     leasePeriodLabel,
+    paymentWindowLabel: 'từ ngày 01 đến ngày 05',
+    noticeDays: 15,
     tenantName: property.tenantName?.trim() || '........................................',
+    tenantBirthYear: property.tenantBirthYear?.trim() || '............',
     tenantPhone: property.tenantPhone?.trim() || '....................',
     tenantCccd: property.tenantCitizenId?.trim() || '....................',
     tenantCccdDate: property.tenantCitizenIdIssueDate?.trim() || '..../..../20....',
     tenantCccdPlace:
-      property.tenantCitizenIdIssuePlace?.trim() || '........................',
+      property.tenantCitizenIdIssuePlace?.trim() || 'QLHC & TTXH',
     tenantPermanentAddress:
       property.tenantPermanentAddress?.trim() ||
       '........................................................',

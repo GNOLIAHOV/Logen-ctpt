@@ -1,4 +1,4 @@
-# Client Web & AI Chat Portal (`client-chat-ui` — Port `5174`)
+# Client Web & AI Chat Portal (`client-chat-ui`, Port `5174`)
 
 > Tài liệu gốc toàn dự án: [CTPT Monorepo README](../README.md)
 
@@ -8,25 +8,28 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Oxlint](https://img.shields.io/badge/Oxlint-0_Errors-0EA5E9)
 
-Giao diện Web công khai dành cho khách thuê tìm hiểu thông tin các tòa nhà, tra cứu danh sách phòng trọ & mặt bằng đang mở, xem trọn bộ ảnh thực tế và trò chuyện đặt lịch xem phòng trực tiếp với **Trợ lý AI**.
+Giao diện web công khai dành cho khách thuê xem thông tin hai cơ sở (**14B8** và **14B9** Ngô Tất Tố), tra cứu danh sách phòng trọ và mặt bằng đang mở, xem ảnh thực tế định dạng WebP và nhắn tin đặt lịch trực tiếp với trợ lý hỗ trợ trực tuyến.
 
-- **Production Cloud URL (Railway):** [client-chat-ui-production.up.railway.app](https://client-chat-ui-production.up.railway.app)
+- **Production URL (Vercel):** [logen-phongtro.vercel.app](https://logen-phongtro.vercel.app)
 - **Local URL:** `http://localhost:5174`
 
 ---
 
 ## Tính Năng Chính
 
-- **Đồng bộ dữ liệu sống từ `core-api` (`Home.tsx`, `ChatWidgetContext.tsx`):**
-  - Tự động tải và làm mới danh sách tòa nhà (`GET /houses`), phòng trọ & mặt bằng (`GET /properties`), cùng thông tin thương hiệu, hotline, Zalo và giờ xem phòng (`GET /settings/public`).
-  - Tự động chuẩn hóa danh sách địa chỉ tòa nhà hiển thị lên thanh đầu trang (`formatTopBarAddresses`, `formatNaturalAddressList`) và cập nhật khi quay lại tab trình duyệt.
-- **Lọc tìm phòng & xem ảnh thực tế (`Home.tsx`):**
-  - Lọc theo cơ sở/tòa nhà, loại hình (`ROOM` / `COMMERCIAL_SPACE`), giá thuê và tình trạng (`AVAILABLE`, `SOON_TO_BE_AVAILABLE`).
-  - Xem chi tiết diện tích, giá phòng, tiền cọc, giá điện/nước/dịch vụ và mở modal phóng to trọn bộ ảnh thực tế từng căn.
-  - Bấm **Hẹn xem** / **Hẹn xem phòng** trên từng phòng để mở ngay khung chat với câu hỏi điền sẵn tên phòng (`askAboutProperty`).
-- **Khung Chat Trợ lý Đặt lịch nổi (`FloatingChatWidget.tsx`):**
-  - Giao tiếp với `ai-booking-agent` qua `POST /chat`, quản lý phiên hội thoại theo `session_id` (hỗ trợ nút **Cuộc trò chuyện mới** để reset phiên).
-  - Tích hợp 4 nút gợi ý nhanh (*Phòng trống hôm nay*, *Phòng dưới 4 triệu*, *Hẹn qua xem phòng*, *Điện nước & Cọc*), chống gửi trùng khi đang xử lý và hiển thị thông báo thân thiện kèm hotline dự phòng khi mạng/API gián đoạn.
+- **Đồng bộ dữ liệu sống & gộp truy vấn trùng (`Home.tsx`, `ChatWidgetContext.tsx`, `chatWidgetStore.ts`):**
+  - Tự động tải danh sách tòa nhà (`GET /houses`), phòng trọ và mặt bằng (`GET /properties`), cùng thương hiệu, hotline, Zalo và giờ xem phòng (`GET /settings/public`).
+  - Gộp các yêu cầu trùng lặp khi khởi tạo trang để giảm thời gian chờ và làm mới khi quay lại tab trình duyệt.
+- **Lọc tìm phòng & xem ảnh thực tế (`Home.tsx`, `ModalPortal.tsx`):**
+  - Lọc theo cơ sở (`14B8` / `14B9`), loại hình (`ROOM` / `COMMERCIAL_SPACE`), mức giá và tình trạng (`AVAILABLE`, `SOON_TO_BE_AVAILABLE`).
+  - Hiển thị diện tích, giá thuê, tiền cọc, đơn giá điện nước và mở modal phóng to toàn bộ ảnh WebP thực tế qua Portal (`ModalPortal.tsx`) để không bị che khuất trên điện thoại.
+  - Bấm **Hẹn xem** trên từng phòng để mở khung chat với nội dung điền sẵn tên phòng (`askAboutProperty`).
+- **Khung chat trợ lý hỗ trợ trực tuyến (`FloatingChatWidget.tsx`):**
+  - Kết nối `ai-booking-agent` qua `POST /chat`, quản lý phiên hội thoại bằng `session_id` (có nút tạo cuộc trò chuyện mới).
+  - Có `4` nút gợi ý nhanh (*Phòng trống hôm nay*, *Phòng dưới 4 triệu*, *Hẹn qua xem phòng*, *Điện nước & Cọc*), chống gửi trùng khi đang phản hồi và hiện hotline dự phòng nếu mất kết nối.
+- **Tốc độ tải trang & bảo mật (`public/`, `vercel.json`):**
+  - Tự lưu phông chữ định dạng WOFF2 và ảnh WebP thực tế kèm cấu hình bộ nhớ đệm bất biến trên Vercel.
+  - `vercel.json` cấu hình SPA rewrite (tránh lỗi 404 khi tải lại trang con) và bật đầy đủ Security Headers (`CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`).
 
 ---
 
@@ -36,18 +39,21 @@ Giao diện Web công khai dành cho khách thuê tìm hiểu thông tin các t�
 client-chat-ui/
 ├── src/
 │   ├── api/
-│   │   └── chatApi.ts                  # Giao tiếp Core API (/houses, /properties, /settings/public) & AI (/chat)
+│   │   └── chatApi.ts                  # Giao tiếp Core API & AI Agent (kèm gộp truy vấn trùng)
 │   ├── components/
 │   │   ├── Layout.tsx                  # Header địa chỉ động, nút Hotline/Zalo & footer liên hệ
-│   │   ├── FloatingChatWidget.tsx      # Hộp chat nổi với Trợ lý AI, quick prompts & reset session
+│   │   ├── FloatingChatWidget.tsx      # Hộp chat nổi với trợ lý hỗ trợ trực tuyến
+│   │   ├── ModalPortal.tsx             # Portal hiển thị modal phóng to ảnh trên cả Desktop & Mobile
 │   │   └── ErrorBoundary.tsx           # Bắt lỗi render giao diện an toàn
 │   ├── context/
-│   │   └── ChatWidgetContext.tsx       # Chia sẻ houses, publicSettings & trạng thái mở/đóng hộp chat
+│   │   ├── ChatWidgetContext.tsx       # Chia sẻ houses, publicSettings & trạng thái mở/đóng hộp chat
+│   │   └── chatWidgetStore.ts          # Quản lý store trạng thái hội thoại & thông tin dùng chung
 │   └── pages/
-│       └── Home.tsx                    # Trang chủ: danh sách tòa nhà, bộ lọc phòng, modal ảnh & nút hẹn xem
-├── public/                             # Font tự host (Be Vietnam Pro, JetBrains Mono) & SVG icons
+│       └── Home.tsx                    # Trang chủ: banner, lọc phòng 14B8/14B9, modal ảnh & nút hẹn xem
+├── public/                             # Phông chữ tự lưu WOFF2, ảnh WebP thực tế & biểu tượng SVG
+├── vercel.json                         # SPA rewrite, cache bất biến & Security Headers
 ├── Dockerfile                          # Multi-stage build Node + Nginx SPA fallback
-├── vite.config.ts                      # Dev proxy (/core-api, /ai-api, /uploads) cho truy cập qua tunnel/LAN
+├── vite.config.ts                      # Dev proxy (/core-api, /ai-api, /uploads)
 ├── .env.example                        # Mẫu biến môi trường
 └── package.json
 ```
@@ -62,8 +68,6 @@ Sao chép `client-chat-ui/.env.example` thành `client-chat-ui/.env`:
 | :--- | :--- | :--- |
 | `VITE_AI_AGENT_URL` | `http://localhost:8000` | Đường dẫn tới dịch vụ `ai-booking-agent` |
 | `VITE_CORE_API_URL` | `http://localhost:3001` | Đường dẫn tới dịch vụ `core-api` |
-
-*(Trong lúc dev, nếu mở trang web qua tên miền tunnel không phải `localhost`/`127.0.0.1`, `chatApi.ts` tự chuyển sang gọi `/core-api` và `/ai-api` thông qua Vite proxy; trên Railway Cloud các URL HTTPS public được truyền vào lúc build Docker.)*
 
 ---
 
