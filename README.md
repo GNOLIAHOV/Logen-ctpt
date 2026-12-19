@@ -186,8 +186,8 @@ CTPT/
 ### 2. Tải mã nguồn & chuẩn bị biến môi trường
 
 ```powershell
-git clone https://github.com/GNOLIAHOV/drland-ctpt.git
-cd drland-ctpt
+git clone https://github.com/GNOLIAHOV/Logen-ctpt.git
+cd Logen-ctpt
 ```
 
 Sao chép `.env.example` thành `.env` tại từng phân hệ *(không commit `.env` lên Git)*:

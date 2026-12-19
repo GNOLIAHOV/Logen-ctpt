@@ -14,7 +14,7 @@ Hệ thống **Logen Development (CTPT)** được cấu hình để vận hành
 
 ### A. Triển khai 2 Backend lên Render bằng Blueprint (`render.yaml`)
 
-1. Truy cập `https://dashboard.render.com/blueprints` -> **New Blueprint Instance** -> chọn repo GitHub `GNOLIAHOV/drland-ctpt`.
+1. Truy cập `https://dashboard.render.com/blueprints` -> **New Blueprint Instance** -> chọn repo GitHub `GNOLIAHOV/Logen-ctpt`.
 2. Render tự đọc tệp `render.yaml`, tạo sẵn 2 service `logen-ctpt-api` và `logen-ctpt-ai` tại region Singapore, tự sinh `JWT_SECRET` và điền sẵn `ADMIN_EMAIL=admin@logen.vn` cùng `CORS_ORIGINS`.
 3. Bạn chỉ cần điền đúng **3 biến bí mật** được đánh dấu `sync: false`:
    - Tại **`logen-ctpt-api`**:
