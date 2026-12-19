@@ -7,6 +7,7 @@
 ![React](https://img.shields.io/badge/React-19_+_Vite_8-61DAFB?logo=react&logoColor=black)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![Tests](https://img.shields.io/badge/Unit_Tests-186_Passing-22C55E)
+![License](https://img.shields.io/badge/License-MIT-blue)
 
 Hệ thống **Polyglot Monorepo** phục vụ quản lý cho thuê phòng trọ và mặt bằng kinh doanh tại hai cơ sở của Công ty TNHH Logen Development (**14B8** gồm `9` phòng trọ và **14B9** gồm `5` phòng trọ, `1` mặt bằng tầng trệt trên đường Ngô Tất Tố, TP.HCM; tổng cộng `15` đơn vị). Hệ thống tích hợp **trợ lý hỗ trợ trực tuyến (Google Gemini + LangChain)** tư vấn phòng trống và đặt lịch xem phòng 24/7, quản trị hóa đơn điện nước theo chỉ số kỳ trước, nhắc nhở thanh toán, tạo mã VietQR/ZaloPay nhanh và xuất hợp đồng Word (`.docx`) **5 điều khoản (khổ A4, 2 trang)**.
 
@@ -15,15 +16,17 @@ Hệ thống **Polyglot Monorepo** phục vụ quản lý cho thuê phòng trọ
 ## Mục Lục
 
 1. [Triển Khai Trực Tuyến (Vercel + Render + Supabase)](#triển-khai-trực-tuyến-vercel--render--supabase)
-2. [Tính Năng Chính](#tính-năng-chính)
-3. [Kiến Trúc Hệ Thống](#kiến-trúc-hệ-thống)
-4. [Công Nghệ Sử Dụng](#công-nghệ-sử-dụng)
-5. [Cơ Sở Dữ Liệu & API Chính](#cơ-sở-dữ-liệu--api-chính)
-6. [Cấu Trúc Thư Mục Monorepo](#cấu-trúc-thư-mục-monorepo)
-7. [Hướng Dẫn Cài Đặt & Khởi Chạy Local](#hướng-dẫn-cài-đặt--khởi-chạy-local)
-8. [Kiểm Thử & Kiểm Tra Chất Lượng](#kiểm-thử--kiểm-tra-chất-lượng)
-9. [Triển Khai & Sao Lưu Dữ Liệu](#triển-khai--sao-lưu-dữ-liệu)
-10. [Tài Liệu Đặc Tả & Tác Giả](#tài-liệu-đặc-tả--tác-giả)
+2. [Giao Diện Thực Tế](#giao-diện-thực-tế)
+3. [Tính Năng Chính](#tính-năng-chính)
+4. [Kiến Trúc Hệ Thống](#kiến-trúc-hệ-thống)
+5. [Công Nghệ Sử Dụng](#công-nghệ-sử-dụng)
+6. [Cơ Sở Dữ Liệu & API Chính](#cơ-sở-dữ-liệu--api-chính)
+7. [Cấu Trúc Thư Mục Monorepo](#cấu-trúc-thư-mục-monorepo)
+8. [Hướng Dẫn Cài Đặt & Khởi Chạy Local](#hướng-dẫn-cài-đặt--khởi-chạy-local)
+9. [Kiểm Thử & Kiểm Tra Chất Lượng](#kiểm-thử--kiểm-tra-chất-lượng)
+10. [Triển Khai & Sao Lưu Dữ Liệu](#triển-khai--sao-lưu-dữ-liệu)
+11. [Tài Liệu Chi Tiết & Tác Giả](#tài-liệu-chi-tiết--tác-giả)
+12. [Giấy Phép (License)](#giấy-phép-license)
 
 ---
 
@@ -31,13 +34,27 @@ Hệ thống **Polyglot Monorepo** phục vụ quản lý cho thuê phòng trọ
 
 Hệ thống vận hành trên kiến trúc tách biệt Frontend, Backend và Database tại khu vực Singapore (`ap-southeast-1`):
 
-| Dịch vụ / Giao diện | Nền tảng | Đường dẫn truy cập |
-| :--- | :--- | :--- |
-| **Trang Khách Thuê (`client-chat-ui`)** | Vercel | [logen-phongtro.vercel.app](https://logen-phongtro.vercel.app) |
-| **Trang Quản Trị (`admin-dashboard`)** | Vercel | [logen-phongtro-admin.vercel.app](https://logen-phongtro-admin.vercel.app) |
-| **Core Backend API (`core-api`)** | Render (Docker) | [logen-ctpt-api.onrender.com](https://logen-ctpt-api.onrender.com) |
-| **AI Booking Agent (`ai-booking-agent`)** | Render (Docker) | [logen-ctpt-ai.onrender.com/health](https://logen-ctpt-ai.onrender.com/health) |
-| **Cơ sở dữ liệu (6 bảng có bật RLS)** | Supabase PostgreSQL 15 | Singapore (`ap-southeast-1`) |
+| Dịch vụ / Giao diện | Nền tảng | Tài liệu | Đường dẫn truy cập |
+| :--- | :--- | :--- | :--- |
+| **Trang Khách Thuê (`client-chat-ui`)** | Vercel | [README](client-chat-ui/README.md) | [logen-phongtro.vercel.app](https://logen-phongtro.vercel.app) |
+| **Trang Quản Trị (`admin-dashboard`)** | Vercel | [README](admin-dashboard/README.md) | [logen-phongtro-admin.vercel.app](https://logen-phongtro-admin.vercel.app) |
+| **Core Backend API (`core-api`)** | Render (Docker) | [README](core-api/README.md) | [logen-ctpt-api.onrender.com](https://logen-ctpt-api.onrender.com) |
+| **AI Booking Agent (`ai-booking-agent`)** | Render (Docker) | [README](ai-booking-agent/README.md) | [logen-ctpt-ai.onrender.com/health](https://logen-ctpt-ai.onrender.com/health) |
+| **Cơ sở dữ liệu (6 bảng có bật RLS)** | Supabase PostgreSQL 15 | [Schema](core-api/src/prisma/schema.prisma) | Singapore (`ap-southeast-1`) |
+
+---
+
+## Giao Diện Thực Tế
+
+| Trang chủ khách thuê | Trợ lý hỗ trợ trực tuyến 24/7 |
+| :---: | :---: |
+| ![Trang chủ khách thuê](docs/images/client-home.png) | ![Trợ lý hỗ trợ trực tuyến](docs/images/client-chat.png) |
+| *Tra cứu phòng trống và mặt bằng tại 14B8 & 14B9* | *Tư vấn phòng trống và đặt lịch xem phòng trực tiếp* |
+
+| Bảng điều khiển quản trị | Hóa đơn điện nước & mã QR |
+| :---: | :---: |
+| ![Bảng điều khiển quản trị](docs/images/admin-dashboard.png) | ![Hóa đơn điện nước và mã QR](docs/images/admin-billings.png) |
+| *Tổng quan công suất, công nợ và lịch hẹn theo tòa nhà* | *Quản lý kỳ thu, tạo mã QR và sao chép tin nhắn báo thu* |
 
 ---
 
@@ -144,12 +161,15 @@ CTPT/
 │   └── src/
 │       ├── components/     # Layout.tsx, FloatingChatWidget.tsx, ModalPortal.tsx, ErrorBoundary.tsx
 │       └── context/        # ChatWidgetContext.tsx, chatWidgetStore.ts
-├── docs/                   # Tài liệu đặc tả kỹ thuật (SPEC-*.md)
+├── docs/
+│   ├── images/             # Ảnh chụp giao diện hiển thị trong README
+│   └── SPEC-*.md           # Tài liệu đặc tả kỹ thuật từng dịch vụ
 ├── scripts/                # Script sao lưu PostgreSQL (backup-db.ps1, backup-db.sh)
 ├── render.yaml             # Render Blueprint triển khai core-api & ai-booking-agent
 ├── docker-compose.yml      # Chạy PostgreSQL local hoặc bộ 5 container Production (--profile prod)
 ├── DEPLOY.md               # Hướng dẫn triển khai Vercel + Render + Supabase & Docker VPS
 ├── chay-du-an.bat          # Script khởi chạy nhanh toàn bộ hệ thống trên Windows
+├── LICENSE                 # Giấy phép MIT
 ├── package.json            # Điều phối monorepo (npm run dev, start:*, db:backup)
 └── README.md
 ```
@@ -274,11 +294,22 @@ npm run build        # TypeScript + Vite production build
 
 ---
 
-## Tài Liệu Đặc Tả & Tác Giả
+## Tài Liệu Chi Tiết & Tác Giả
 
+- **Hướng dẫn chi tiết từng phân hệ:**
+  - [core-api/README.md](core-api/README.md)
+  - [ai-booking-agent/README.md](ai-booking-agent/README.md)
+  - [client-chat-ui/README.md](client-chat-ui/README.md)
+  - [admin-dashboard/README.md](admin-dashboard/README.md)
 - **Đặc tả kỹ thuật từng phân hệ:**
   - [docs/SPEC-core-api.md](docs/SPEC-core-api.md)
   - [docs/SPEC-ai-booking-agent.md](docs/SPEC-ai-booking-agent.md)
   - [docs/SPEC-admin-dashboard.md](docs/SPEC-admin-dashboard.md)
   - [docs/SPEC-client-chat.md](docs/SPEC-client-chat.md)
 - **Tác giả:** **Võ Hải Long**, GitHub: [@GNOLIAHOV](https://github.com/GNOLIAHOV)
+
+---
+
+## Giấy Phép (License)
+
+Dự án phát hành theo giấy phép [MIT License](LICENSE), được xây dựng trong đợt thực tập doanh nghiệp cho Công ty TNHH Logen Development.

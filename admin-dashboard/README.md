@@ -15,6 +15,14 @@ Cổng quản trị dành cho chủ nhà và quản lý hệ thống cho thuê p
 
 ---
 
+## Giao Diện Thực Tế
+
+| Bảng điều khiển quản trị | Hóa đơn điện nước & mã QR |
+| :---: | :---: |
+| ![Bảng điều khiển quản trị](../docs/images/admin-dashboard.png) | ![Hóa đơn điện nước và mã QR](../docs/images/admin-billings.png) |
+
+---
+
 ## Tính Năng Chính
 
 - **Tổng quan điều hành (`Dashboard.tsx`):** Thống kê công suất phòng, doanh thu, danh sách hóa đơn chờ thanh toán, lịch hẹn mới nhất và liên kết chuyển nhanh sang từng phân hệ.

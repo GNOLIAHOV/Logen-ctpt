@@ -15,6 +15,14 @@ Giao diện web công khai dành cho khách thuê xem thông tin hai cơ sở (*
 
 ---
 
+## Giao Diện Thực Tế
+
+| Trang chủ khách thuê | Trợ lý hỗ trợ trực tuyến |
+| :---: | :---: |
+| ![Trang chủ khách thuê](../docs/images/client-home.png) | ![Trợ lý hỗ trợ trực tuyến](../docs/images/client-chat.png) |
+
+---
+
 ## Tính Năng Chính
 
 - **Đồng bộ dữ liệu sống & gộp truy vấn trùng (`Home.tsx`, `ChatWidgetContext.tsx`, `chatWidgetStore.ts`):**
