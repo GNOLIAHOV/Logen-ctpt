@@ -65,6 +65,7 @@ export default function Home() {
 
   const [properties, setProperties] = useState<PropertyItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isSlowLoad, setIsSlowLoad] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [maxPriceFilter, setMaxPriceFilter] = useState<string>('ALL');
@@ -155,6 +156,20 @@ export default function Home() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setIsSlowLoad(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIsSlowLoad(true);
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer);
+      setIsSlowLoad(false);
+    };
+  }, [isLoading]);
 
   const availableHouses = useMemo(() => {
     const countsByHouse = new Map<string, number>();
@@ -501,21 +516,29 @@ export default function Home() {
 
         {/* Loading Skeleton */}
         {isLoading && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map((s) => (
-              <div
-                key={s}
-                className="bg-white rounded-2xl border border-stone-200 p-4 space-y-4 motion-safe:animate-pulse motion-reduce:animate-none"
-              >
-                <div className="w-full h-52 bg-stone-200 rounded-xl" />
-                <div className="space-y-2">
-                  <div className="h-5 bg-stone-200 rounded w-2/3" />
-                  <div className="h-4 bg-stone-100 rounded w-1/2" />
-                  <div className="h-8 bg-stone-100 rounded w-full mt-3" />
-                  <div className="h-6 bg-stone-200 rounded w-1/3 mt-2" />
-                </div>
+          <div className="space-y-4">
+            {isSlowLoad && (
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-xs font-medium text-stone-700">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-700 shrink-0" />
+                <span>Đang khởi động máy chủ dữ liệu, vui lòng chờ trong giây lát…</span>
               </div>
-            ))}
+            )}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3, 4, 5, 6].map((s) => (
+                <div
+                  key={s}
+                  className="bg-white rounded-2xl border border-stone-200 p-4 space-y-4 motion-safe:animate-pulse motion-reduce:animate-none"
+                >
+                  <div className="w-full h-52 bg-stone-200 rounded-xl" />
+                  <div className="space-y-2">
+                    <div className="h-5 bg-stone-200 rounded w-2/3" />
+                    <div className="h-4 bg-stone-100 rounded w-1/2" />
+                    <div className="h-8 bg-stone-100 rounded w-full mt-3" />
+                    <div className="h-6 bg-stone-200 rounded w-1/3 mt-2" />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

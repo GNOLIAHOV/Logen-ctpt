@@ -9,6 +9,7 @@ import {
   DEFAULT_PUBLIC_SETTINGS,
   fetchHouses,
   fetchPublicSettings,
+  warmUpAiAgent,
   type HouseItem,
   type PublicSettings,
 } from '../api/chatApi';
@@ -85,6 +86,7 @@ export function ChatWidgetProvider({ children }: { children: ReactNode }) {
     };
 
     void syncInitial();
+    warmUpAiAgent();
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState !== 'visible') return;

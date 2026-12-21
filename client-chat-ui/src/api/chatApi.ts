@@ -33,7 +33,7 @@ export const chatClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 60000,
+  timeout: 90000,
 });
 
 export const coreApiClient = axios.create({
@@ -41,8 +41,43 @@ export const coreApiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 15000,
+  timeout: 60000,
 });
+
+function isTransientColdStartError(error: unknown): boolean {
+  if (!axios.isAxiosError(error)) return false;
+  if (!error.response) return true;
+  if (error.code === 'ECONNABORTED') return true;
+  const status = error.response.status;
+  return status === 502 || status === 503 || status === 504;
+}
+
+async function withColdStartRetry<T>(
+  fn: () => Promise<T>,
+  retries = 2,
+  delayMs = 2000,
+): Promise<T> {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (attempt >= retries || !isTransientColdStartError(error)) {
+        throw error;
+      }
+      attempt += 1;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
+let aiWarmupTriggered = false;
+
+export function warmUpAiAgent(): void {
+  if (aiWarmupTriggered) return;
+  aiWarmupTriggered = true;
+  void chatClient.get('/health', { timeout: 65000 }).catch(() => undefined);
+}
 
 export interface ChatRequestPayload {
   session_id: string;
@@ -126,29 +161,35 @@ export async function sendChatMessage(payload: ChatRequestPayload): Promise<Chat
 }
 
 export async function fetchProperties(): Promise<PropertyItem[]> {
-  const { data } = await coreApiClient.get<PaginatedPropertiesResponse>('/properties', {
-    params: { limit: 100 },
+  return withColdStartRetry(async () => {
+    const { data } = await coreApiClient.get<PaginatedPropertiesResponse>('/properties', {
+      params: { limit: 100 },
+    });
+    return Array.isArray(data?.data) ? data.data : [];
   });
-  return Array.isArray(data?.data) ? data.data : [];
 }
 
 export async function fetchHouses(): Promise<HouseItem[]> {
-  const { data } = await coreApiClient.get<HouseItem[]>('/houses');
-  return Array.isArray(data) ? data : [];
+  return withColdStartRetry(async () => {
+    const { data } = await coreApiClient.get<HouseItem[]>('/houses');
+    return Array.isArray(data) ? data : [];
+  });
 }
 
 export async function fetchPublicSettings(): Promise<PublicSettings> {
-  const { data } = await coreApiClient.get<Partial<PublicSettings>>('/settings/public');
-  return {
-    brandName: data?.brandName?.trim() || DEFAULT_PUBLIC_SETTINGS.brandName,
-    hotline: data?.hotline?.trim() || DEFAULT_PUBLIC_SETTINGS.hotline,
-    hotlineDigits:
-      data?.hotlineDigits?.trim() ||
-      data?.hotline?.replace(/\D/g, '') ||
-      DEFAULT_PUBLIC_SETTINGS.hotlineDigits,
-    zaloPhone: data?.zaloPhone?.trim() || DEFAULT_PUBLIC_SETTINGS.zaloPhone,
-    viewingHours: data?.viewingHours?.trim() || DEFAULT_PUBLIC_SETTINGS.viewingHours,
-  };
+  return withColdStartRetry(async () => {
+    const { data } = await coreApiClient.get<Partial<PublicSettings>>('/settings/public');
+    return {
+      brandName: data?.brandName?.trim() || DEFAULT_PUBLIC_SETTINGS.brandName,
+      hotline: data?.hotline?.trim() || DEFAULT_PUBLIC_SETTINGS.hotline,
+      hotlineDigits:
+        data?.hotlineDigits?.trim() ||
+        data?.hotline?.replace(/\D/g, '') ||
+        DEFAULT_PUBLIC_SETTINGS.hotlineDigits,
+      zaloPhone: data?.zaloPhone?.trim() || DEFAULT_PUBLIC_SETTINGS.zaloPhone,
+      viewingHours: data?.viewingHours?.trim() || DEFAULT_PUBLIC_SETTINGS.viewingHours,
+    };
+  });
 }
 
 export function extractShortAddress(address: string, fallbackName?: string): string {
