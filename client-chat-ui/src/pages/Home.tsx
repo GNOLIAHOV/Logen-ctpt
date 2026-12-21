@@ -124,6 +124,7 @@ export default function Home() {
         'Hiện chưa tải được danh sách phòng. Vui lòng tải lại trang hoặc gọi trực tiếp hotline để được hỗ trợ.'
       );
     } finally {
+      setIsSlowLoad(false);
       setIsLoading(false);
     }
   }, [refreshHouses]);
@@ -146,6 +147,7 @@ export default function Home() {
         );
       } finally {
         if (active) {
+          setIsSlowLoad(false);
           setIsLoading(false);
         }
       }
@@ -158,16 +160,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!isLoading) {
-      setIsSlowLoad(false);
-      return;
-    }
+    if (!isLoading) return;
     const timer = window.setTimeout(() => {
       setIsSlowLoad(true);
     }, 4000);
     return () => {
       window.clearTimeout(timer);
-      setIsSlowLoad(false);
     };
   }, [isLoading]);
 
